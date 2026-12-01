@@ -34,7 +34,7 @@
                 @if (! session('status') && $isCurrentWeek) data-schedule-current-week @endif
             >
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[40rem] table-fixed border-collapse">
+                    <table class="w-full min-w-[48rem] table-fixed border-collapse">
                         <colgroup>
                             <col class="w-20">
                             <col class="w-32">
@@ -83,7 +83,7 @@
                                                     data-classroom="{{ $session?->classroom_id }}"
                                                     data-note="{{ $session?->note }}"
                                                     @class([
-                                                        'flex h-full min-h-11 w-full flex-col justify-center gap-1 px-1 py-0.5 text-center transition-interactive',
+                                                        'relative flex h-full min-h-11 w-full flex-col justify-center gap-1 px-1 py-0.5 text-center transition-interactive',
                                                         'cursor-pointer bg-white hover:bg-ink-50' => $day['inMonth'],
                                                         'cursor-not-allowed bg-ink-100' => ! $day['inMonth'],
                                                     ])
@@ -91,9 +91,9 @@
                                                     aria-label="Chọn lớp học cho {{ $shift->getLabel() }} ngày {{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}"
                                                 >
                                                     @if ($session)
-                                                        <span class="max-w-full self-center truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                        <span class="max-w-full min-w-[70px] self-center truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
                                                         @if (filled($session->note))
-                                                            <span class="block w-full truncate text-[0.7rem] text-fg-muted" title="{{ $session->note }}">{{ $session->note }}</span>
+                                                            <span class="absolute top-1 right-1 size-2 rounded-full bg-primary" aria-hidden="true"></span>
                                                         @endif
                                                     @endif
                                                 </button>
@@ -143,7 +143,16 @@
         </div>
     </div>
 
-    <dialog data-schedule-dialog class="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
+    {{-- Note of the hovered or focused slot; resources/js/class-schedule.js fills and positions it --}}
+    <div
+        id="schedule-note-popover"
+        popover="manual"
+        role="tooltip"
+        data-schedule-note-popover
+        class="pointer-events-none inset-auto m-0 max-w-64 rounded-sm border border-line-default bg-surface-card px-3 py-2 type-body-sm break-words whitespace-pre-line text-fg-body shadow-raised"
+    ></div>
+
+    <dialog data-schedule-dialogclass="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
         <form method="POST" action="{{ route('admin.schedule.update') }}" class="flex flex-col gap-4 p-6">
             @csrf
             @method('PUT')

@@ -13,7 +13,7 @@
 
         <section class="rounded-lg bg-surface-card p-6 shadow-card">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[40rem] table-fixed border-collapse">
+                <table class="w-full min-w-[48rem] table-fixed border-collapse">
                     <colgroup>
                         <col class="w-20">
                         <col class="w-32">
@@ -49,7 +49,7 @@
                                         @php($session = $scheduledSessions->get($day->toDateString().'|'.$shift->value))
                                         <td class="h-11 border border-line-strong bg-white px-1 py-0.5 text-center align-middle">
                                             @if ($session)
-                                                <span class="inline-block max-w-full truncate rounded-sm border px-2 py-0.5 align-middle type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                <span class="inline-block max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 align-middle type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
                                             @endif
                                         </td>
                                     @endforeach
