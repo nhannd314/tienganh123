@@ -59,20 +59,20 @@
                                 @endforeach
                             </tr>
                         </thead>
-                        <tbody>
-                            @foreach ($periods as $periodLabel => $periodShifts)
+                        @foreach ($periods as $periodLabel => $periodShifts)
+                            <tbody class="border-t-[3px] border-ink-500">
                                 @foreach ($periodShifts as $shift)
                                     <tr>
                                         @if ($loop->first)
-                                            <th rowspan="{{ $periodShifts->count() }}" class="border border-line-strong bg-ink-50 px-3 py-4 type-label text-fg-strong">{{ $periodLabel }}</th>
+                                            <th rowspan="{{ $periodShifts->count() }}" class="border border-line-strong bg-ink-50 px-3 py-2 type-label text-fg-strong">{{ $periodLabel }}</th>
                                         @endif
-                                        <th class="border border-line-strong bg-ink-50 px-2 py-4 type-body-sm font-medium whitespace-nowrap text-fg-body">
+                                        <th class="border border-line-strong bg-ink-50 px-2 py-2 type-body-sm font-medium whitespace-nowrap text-fg-body">
                                         {{ $shift->getLabel() }}
                                         <div class="text-[0.7rem] font-normal text-fg-muted">{{ $shift->getTimeRange() }}</div>
                                     </th>
                                         @foreach ($week as $day)
                                             @php($session = $scheduledSessions->get($day['date'].'|'.$shift->value))
-                                            <td class="h-14 border border-line-strong p-0 align-top">
+                                            <td class="h-11 border border-line-strong p-0 align-middle">
                                                 <button
                                                     type="button"
                                                     @disabled(! $day['inMonth'])
@@ -83,7 +83,7 @@
                                                     data-classroom="{{ $session?->classroom_id }}"
                                                     data-note="{{ $session?->note }}"
                                                     @class([
-                                                        'flex h-full min-h-14 w-full flex-col gap-1 p-1 text-left transition-interactive',
+                                                        'flex h-full min-h-11 w-full flex-col justify-center gap-1 px-1 py-0.5 text-center transition-interactive',
                                                         'cursor-pointer bg-white hover:bg-ink-50' => $day['inMonth'],
                                                         'cursor-not-allowed bg-ink-100' => ! $day['inMonth'],
                                                     ])
@@ -91,20 +91,18 @@
                                                     aria-label="Chọn lớp học cho {{ $shift->getLabel() }} ngày {{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}"
                                                 >
                                                     @if ($session)
-                                                        <span class="block rounded-sm border px-1.5 py-0.5 type-body-sm font-medium" style="{{ $session->classroom->badgeStyle() }}" @if (filled($session->note)) title="{{ $session->note }}" @endif>
-                                                            <span class="block truncate">{{ $session->classroom->name }}</span>
-                                                            @if (filled($session->note))
-                                                                <span class="block truncate text-[0.7rem] font-normal opacity-80">{{ $session->note }}</span>
-                                                            @endif
-                                                        </span>
+                                                        <span class="max-w-full self-center truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                        @if (filled($session->note))
+                                                            <span class="block w-full truncate text-[0.7rem] text-fg-muted" title="{{ $session->note }}">{{ $session->note }}</span>
+                                                        @endif
                                                     @endif
                                                 </button>
                                             </td>
                                         @endforeach
                                     </tr>
                                 @endforeach
-                            @endforeach
-                        </tbody>
+                            </tbody>
+                        @endforeach
                     </table>
                 </div>
             </section>

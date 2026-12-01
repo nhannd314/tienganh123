@@ -34,29 +34,29 @@
                             @endforeach
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($periods as $periodLabel => $periodShifts)
+                    @foreach ($periods as $periodLabel => $periodShifts)
+                        <tbody class="border-t-[3px] border-ink-500">
                             @foreach ($periodShifts as $shift)
                                 <tr>
                                     @if ($loop->first)
-                                        <th rowspan="{{ $periodShifts->count() }}" class="border border-line-strong bg-ink-50 px-3 py-4 type-label text-fg-strong">{{ $periodLabel }}</th>
+                                        <th rowspan="{{ $periodShifts->count() }}" class="border border-line-strong bg-ink-50 px-3 py-2 type-label text-fg-strong">{{ $periodLabel }}</th>
                                     @endif
-                                    <th class="border border-line-strong bg-ink-50 px-2 py-4 type-body-sm font-medium whitespace-nowrap text-fg-body">
+                                    <th class="border border-line-strong bg-ink-50 px-2 py-2 type-body-sm font-medium whitespace-nowrap text-fg-body">
                                         {{ $shift->getLabel() }}
                                         <div class="text-[0.7rem] font-normal text-fg-muted">{{ $shift->getTimeRange() }}</div>
                                     </th>
                                     @foreach ($days as $day)
                                         @php($session = $scheduledSessions->get($day->toDateString().'|'.$shift->value))
-                                        <td class="h-14 border border-line-strong bg-white p-1 align-top">
+                                        <td class="h-11 border border-line-strong bg-white px-1 py-0.5 text-center align-middle">
                                             @if ($session)
-                                                <span class="block truncate rounded-sm border px-1.5 py-0.5 type-body-sm font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                <span class="inline-block max-w-full truncate rounded-sm border px-2 py-0.5 align-middle type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
                                             @endif
                                         </td>
                                     @endforeach
                                 </tr>
                             @endforeach
-                        @endforeach
-                    </tbody>
+                        </tbody>
+                    @endforeach
                 </table>
             </div>
         </section>
