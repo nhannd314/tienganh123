@@ -152,7 +152,7 @@
         class="pointer-events-none inset-auto m-0 max-w-64 rounded-sm border border-line-default bg-surface-card px-3 py-2 type-body-sm break-words whitespace-pre-line text-fg-body shadow-raised"
     ></div>
 
-    <dialog data-schedule-dialogclass="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
+    <dialog data-schedule-dialog class="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
         <form method="POST" action="{{ route('admin.schedule.update') }}" class="flex flex-col gap-4 p-6">
             @csrf
             @method('PUT')
