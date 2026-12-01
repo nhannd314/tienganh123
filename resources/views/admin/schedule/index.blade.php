@@ -111,11 +111,12 @@
             <section class="flex flex-col gap-3">
                 <h2 class="type-h3 text-fg-strong">Thống kê tháng {{ $month->format('m/Y') }}</h2>
 
-                <table class="w-full max-w-md border-collapse">
+                <table class="w-full max-w-lg border-collapse">
                     <thead>
                         <tr>
                             <th class="border border-line-strong bg-ink-50 px-3 py-2 text-left type-label text-fg-strong">Lớp học</th>
                             <th class="w-28 border border-line-strong bg-ink-50 px-3 py-2 text-right type-label text-fg-strong">Số ca</th>
+                            <th class="w-36 border border-line-strong bg-ink-50 px-3 py-2 text-right type-label text-fg-strong">Số tiền</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -125,10 +126,11 @@
                                     <span class="inline-block max-w-full truncate rounded-sm border px-2 py-0.5 type-body-sm font-medium" style="{{ $classroom->badgeStyle() }}">{{ $classroom->name }}</span>
                                 </td>
                                 <td class="border border-line-strong bg-white px-3 py-2 text-right type-body text-fg-body">{{ $shiftCounts[$classroom->id] ?? 0 }}</td>
+                                <td class="border border-line-strong bg-white px-3 py-2 text-right type-body text-fg-body whitespace-nowrap">{{ number_format(($shiftCounts[$classroom->id] ?? 0) * $feePerShift, 0, ',', '.') }}đ</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="2" class="border border-line-strong bg-white px-3 py-2 type-body text-fg-muted">Chưa có lớp học nào.</td>
+                                <td colspan="3" class="border border-line-strong bg-white px-3 py-2 type-body text-fg-muted">Chưa có lớp học nào.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -136,6 +138,7 @@
                         <tr>
                             <th class="border border-line-strong bg-ink-50 px-3 py-2 text-left type-label text-fg-strong">Tổng</th>
                             <th class="border border-line-strong bg-ink-50 px-3 py-2 text-right type-label text-fg-strong">{{ array_sum($shiftCounts) }}</th>
+                            <th class="border border-line-strong bg-ink-50 px-3 py-2 text-right type-label text-fg-strong whitespace-nowrap">{{ number_format(array_sum($shiftCounts) * $feePerShift, 0, ',', '.') }}đ</th>
                         </tr>
                     </tfoot>
                 </table>

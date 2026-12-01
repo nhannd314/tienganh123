@@ -19,6 +19,11 @@ use Illuminate\Http\Request;
  */
 class ClassScheduleController extends Controller
 {
+    /**
+     * The fee of one shift (VND); the monthly summary multiplies it by the shifts of each classroom.
+     */
+    public const FEE_PER_SHIFT = 35_000;
+
     public function index(Request $request): View
     {
         if (! $request->user()?->isAdmin()) {
@@ -44,6 +49,7 @@ class ClassScheduleController extends Controller
             'scheduledSessions' => $scheduledSessions,
             'classrooms' => Classroom::query()->orderBy('name')->get(['id', 'name']),
             'shiftCounts' => $this->shiftCountsOf($month),
+            'feePerShift' => self::FEE_PER_SHIFT,
             'shifts' => ClassShift::cases(),
         ]);
     }

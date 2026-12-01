@@ -126,7 +126,10 @@ it('counts the shifts of each classroom in the days of the month only', function
 
     $this->actingAs(User::factory()->admin()->create());
 
-    $this->get('/schedule?month=2026-03')->assertOk()->assertViewHas('shiftCounts', [$first->id => 2, $second->id => 1]);
+    $this->get('/schedule?month=2026-03')->assertOk()->assertViewHas('shiftCounts', [$first->id => 2, $second->id => 1])
+        ->assertSeeInOrder([$first->name, '70.000đ'])
+        ->assertSeeInOrder([$second->name, '35.000đ'])
+        ->assertSee('105.000đ');
 });
 
 it('shows the hours of each shift', function () {
