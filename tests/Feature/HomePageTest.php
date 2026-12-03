@@ -55,7 +55,7 @@ it('renders the hero, features and footer', function () {
     $this->get(route('home'))
         ->assertSee('bằng tất cả niềm vui')
         ->assertSeeInOrder(['Học từ vựng', 'Thực hành nhiều', 'Chơi và ghi nhớ'])
-        ->assertSee('Vì sao bạn sẽ thích FunEnglish')
+        ->assertSee('Vì sao bạn sẽ thích Tiếng Anh Pro')
         ->assertSee('Học tiếng Anh như này mà còn không học được nữa thì thôi!');
 });
 

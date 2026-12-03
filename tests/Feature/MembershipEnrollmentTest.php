@@ -16,7 +16,7 @@ beforeEach(function () {
             'name' => 'Vietcombank',
             'bin' => '970436',
             'account_number' => '0123456789',
-            'account_name' => 'CONG TY FUNENGLISH',
+            'account_name' => 'CONG TY TIENG ANH PRO',
         ],
         'payment.transfer_prefix' => 'FE',
     ]);

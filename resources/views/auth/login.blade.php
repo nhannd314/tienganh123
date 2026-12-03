@@ -5,7 +5,7 @@
         <div class="flex flex-col gap-6 rounded-lg bg-surface-card px-8 py-10 shadow-card">
             <div class="flex flex-col gap-2 text-center">
                 <h1 class="type-h1 text-fg-strong">Đăng nhập</h1>
-                <p class="type-body text-fg-muted">Chào mừng bạn quay lại FunEnglish!</p>
+                <p class="type-body text-fg-muted">Chào mừng bạn quay lại Tiếng Anh Pro!</p>
             </div>
 
             @if (session('status'))

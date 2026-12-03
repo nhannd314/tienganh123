@@ -53,7 +53,7 @@
     <div class="grid gap-12">
         <div class="grid gap-4">
             <x-breadcrumbs :items="[['label' => 'Trang chủ', 'href' => '#'], ['label' => 'Design system']]" />
-            <h1 class="type-h1 text-fg-strong">FunEnglish Design System</h1>
+            <h1 class="type-h1 text-fg-strong">Tiếng Anh Pro Design System</h1>
             <p class="type-body-lg text-fg-muted">Tất cả token và component có trong dự án.</p>
             <div class="flex flex-wrap gap-2">
                 @foreach ($sections as $id => $title)

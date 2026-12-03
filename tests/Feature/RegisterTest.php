@@ -29,7 +29,7 @@ function registrationData(array $overrides = []): array
 it('shows the sign-up page with its fields and the login link', function () {
     $this->get(route('register'))
         ->assertOk()
-        ->assertSee('Tạo tài khoản để bắt đầu học tiếng Anh cùng FunEnglish nhé!')
+        ->assertSee('Tạo tài khoản để bắt đầu học tiếng Anh cùng Tiếng Anh Pro nhé!')
         ->assertSee('name="name"', false)
         ->assertSee('name="email"', false)
         ->assertSee('name="phone"', false)

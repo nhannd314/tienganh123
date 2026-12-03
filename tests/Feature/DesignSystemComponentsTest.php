@@ -148,6 +148,6 @@ it('renders card and pill tones', function () {
 it('shows every component on the demo page', function () {
     $this->get(route('demo'))
         ->assertOk()
-        ->assertSee('FunEnglish Design System')
+        ->assertSee('Tiếng Anh Pro Design System')
         ->assertSeeInOrder(['id="foundations"', 'id="core"', 'id="forms"', 'id="feedback"', 'id="navigation"', 'id="learning"'], false);
 });

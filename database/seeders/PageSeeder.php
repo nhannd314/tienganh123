@@ -41,7 +41,7 @@ class PageSeeder extends Seeder
                 'slug' => 'huong-dan-hoc',
                 'title' => 'Hướng dẫn học',
                 'content' => <<<HTML
-<p>Chào bạn! Đây là những bước đơn giản giúp bạn học tiếng Anh trên FunEnglish thật vui và nhớ lâu.</p>
+<p>Chào bạn! Đây là những bước đơn giản giúp bạn học tiếng Anh trên Tiếng Anh Pro thật vui và nhớ lâu.</p>
 
 <h2>Bước 1: Chọn khóa học</h2>
 <p>Vào mục <strong>Khóa học</strong> và chọn khóa phù hợp với trình độ của bạn. Mỗi khóa học được chia thành nhiều unit, mỗi unit có nhiều bài học nhỏ. Bạn chỉ cần học từng bài một, từ trên xuống dưới.</p>
@@ -84,16 +84,16 @@ HTML,
                 'slug' => 'cau-hoi-thuong-gap',
                 'title' => 'Câu hỏi thường gặp',
                 'content' => <<<HTML
-<p>Dưới đây là những câu hỏi bạn thường hỏi khi bắt đầu học trên FunEnglish. Nếu chưa tìm thấy câu trả lời, bạn cứ liên hệ với chúng mình nhé.</p>
+<p>Dưới đây là những câu hỏi bạn thường hỏi khi bắt đầu học trên Tiếng Anh Pro. Nếu chưa tìm thấy câu trả lời, bạn cứ liên hệ với chúng mình nhé.</p>
 
-<h2>FunEnglish dành cho ai?</h2>
-<p>FunEnglish là website học tiếng Anh dành cho học sinh. Bạn học từ vựng qua bài học, flashcard và các trò chơi vui, theo từng bước dễ nhớ.</p>
+<h2>Tiếng Anh Pro dành cho ai?</h2>
+<p>Tiếng Anh Pro là website học tiếng Anh dành cho học sinh. Bạn học từ vựng qua bài học, flashcard và các trò chơi vui, theo từng bước dễ nhớ.</p>
 
 <h2>Tôi có cần tài khoản để học không?</h2>
 <p>Bạn có thể xem các bộ từ vựng và đọc blog mà không cần đăng nhập. Để học các khóa học, lưu tiến độ và có tên trên bảng xếp hạng, bạn cần đăng nhập vào tài khoản của mình.</p>
 
 <h2>Khóa học có mất phí không?</h2>
-<p>FunEnglish có cả khóa học miễn phí và khóa học có phí. Giá của từng khóa học được ghi rõ ở trang khóa học đó. Muốn học khóa có phí, bạn bấm <strong>Đăng ký khóa học</strong> ở trang khóa học.</p>
+<p>Tiếng Anh Pro có cả khóa học miễn phí và khóa học có phí. Giá của từng khóa học được ghi rõ ở trang khóa học đó. Muốn học khóa có phí, bạn bấm <strong>Đăng ký khóa học</strong> ở trang khóa học.</p>
 
 <h2>Tôi có thể học trên điện thoại không?</h2>
 <p>Có. Website hiển thị tốt trên điện thoại, máy tính bảng và máy tính. Tuy nhiên các trò chơi gõ từ sẽ thoải mái hơn khi bạn dùng bàn phím máy tính.</p>
@@ -116,9 +116,9 @@ HTML,
                 'slug' => 'danh-cho-phu-huynh',
                 'title' => 'Dành cho phụ huynh',
                 'content' => <<<HTML
-<p>Kính chào quý phụ huynh! FunEnglish là website giúp các em học sinh học tiếng Anh theo cách nhẹ nhàng, vui vẻ và đều đặn mỗi ngày. Trang này giới thiệu cách các em học và cách quý phụ huynh có thể đồng hành cùng con.</p>
+<p>Kính chào quý phụ huynh! Tiếng Anh Pro là website giúp các em học sinh học tiếng Anh theo cách nhẹ nhàng, vui vẻ và đều đặn mỗi ngày. Trang này giới thiệu cách các em học và cách quý phụ huynh có thể đồng hành cùng con.</p>
 
-<h2>Con học như thế nào trên FunEnglish?</h2>
+<h2>Con học như thế nào trên Tiếng Anh Pro?</h2>
 <ul>
 <li><strong>Học theo khóa:</strong> mỗi khóa học chia thành các unit và bài học nhỏ, các em học lần lượt từng bài.</li>
 <li><strong>Từ vựng có phát âm:</strong> mỗi từ có nghĩa tiếng Việt, phiên âm, ví dụ và âm thanh đọc mẫu.</li>
@@ -140,7 +140,7 @@ HTML,
 </ul>
 
 <h2>Khóa học và chi phí</h2>
-<p>FunEnglish có cả khóa học miễn phí và khóa học có phí. Giá được ghi rõ ở từng trang khóa học. Quý phụ huynh nên cho con học thử các khóa học miễn phí trước để xem con có hứng thú không.</p>
+<p>Tiếng Anh Pro có cả khóa học miễn phí và khóa học có phí. Giá được ghi rõ ở từng trang khóa học. Quý phụ huynh nên cho con học thử các khóa học miễn phí trước để xem con có hứng thú không.</p>
 
 <h2>Liên hệ với chúng mình</h2>
 <p>Nếu quý phụ huynh có thắc mắc hoặc góp ý, xin vui lòng liên hệ:</p>

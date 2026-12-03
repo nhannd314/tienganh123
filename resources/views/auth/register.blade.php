@@ -5,7 +5,7 @@
         <div class="flex flex-col gap-6 rounded-lg bg-surface-card px-8 py-10 shadow-card">
             <div class="flex flex-col gap-2 text-center">
                 <h1 class="type-h1 text-fg-strong">Đăng ký</h1>
-                <p class="type-body text-pretty text-fg-muted">Tạo tài khoản để bắt đầu học tiếng Anh cùng FunEnglish nhé!</p>
+                <p class="type-body text-pretty text-fg-muted">Tạo tài khoản để bắt đầu học tiếng Anh cùng Tiếng Anh Pro nhé!</p>
             </div>
 
             <x-google-sign-in label="Đăng ký với Google" divider="hoặc đăng ký bằng email" />

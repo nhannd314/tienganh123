@@ -23,7 +23,7 @@ class ResetPasswordNotification extends Notification
         $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 
         return (new MailMessage)
-            ->subject('Đặt lại mật khẩu FunEnglish')
+            ->subject('Đặt lại mật khẩu Tiếng Anh Pro')
             ->greeting('Xin chào '.$notifiable->name.'!')
             ->line('Chúng mình nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.')
             ->action('Đặt lại mật khẩu', $url)

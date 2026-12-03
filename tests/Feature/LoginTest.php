@@ -18,7 +18,7 @@ function memberAccount(array $attributes = []): User
 it('shows the login page with its fields and the sign-up link', function () {
     $this->get(route('login'))
         ->assertOk()
-        ->assertSee('Chào mừng bạn quay lại FunEnglish!')
+        ->assertSee('Chào mừng bạn quay lại Tiếng Anh Pro!')
         ->assertSee('name="login"', false)
         ->assertSee('Email hoặc số điện thoại')
         ->assertSee('name="password"', false)

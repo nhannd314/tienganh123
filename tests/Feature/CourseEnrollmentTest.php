@@ -17,7 +17,7 @@ beforeEach(function () {
             'name' => 'Vietcombank',
             'bin' => '970436',
             'account_number' => '0123456789',
-            'account_name' => 'CONG TY FUNENGLISH',
+            'account_name' => 'CONG TY TIENG ANH PRO',
         ],
         'payment.transfer_prefix' => 'FE',
     ]);
@@ -45,7 +45,7 @@ it('shows the amount, bank, account, QR code and transfer content to a signed-in
         ->assertSee('Đăng ký khóa học')
         ->assertSee('Tiếng Anh lớp 3')
         ->assertSee('Vietcombank')
-        ->assertSee('CONG TY FUNENGLISH')
+        ->assertSee('CONG TY TIENG ANH PRO')
         ->assertSee('0123456789')
         ->assertSee('50.000₫');
 

@@ -67,9 +67,9 @@
         <section class="flex flex-col gap-6">
             <div class="flex flex-col items-center gap-3 text-center">
                 <x-pill tone="primary" icon="sparkle">Why choose us?</x-pill>
-                <h2 class="type-h1 text-balance text-fg-strong">Vì sao bạn sẽ thích FunEnglish</h2>
+                <h2 class="type-h1 text-balance text-fg-strong">Vì sao bạn sẽ thích Tiếng Anh Pro</h2>
                 <p class="max-w-160 type-body-lg text-pretty text-fg-muted">
-                    FunEnglish biến mỗi bài học thành một cuộc phiêu lưu nhỏ — học bằng hình ảnh, luyện bằng bài tập và nhớ lâu nhờ trò chơi. Mỗi ngày một chút, tiến bộ thật nhiều nhé!
+                    Tiếng Anh Pro biến mỗi bài học thành một cuộc phiêu lưu nhỏ — học bằng hình ảnh, luyện bằng bài tập và nhớ lâu nhờ trò chơi. Mỗi ngày một chút, tiến bộ thật nhiều nhé!
                 </p>
             </div>
 
