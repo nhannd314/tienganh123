@@ -5,6 +5,8 @@ use App\Models\Course;
 use App\Models\Flashcard;
 use App\Models\FlashcardSet;
 use App\Models\Lesson;
+use App\Models\LessonImage;
+use App\Models\LessonImageAudio;
 use App\Models\Sentence;
 use App\Models\SentenceSet;
 use App\Models\Unit;
@@ -247,6 +249,44 @@ it('shows the word scenes of the lesson under the flashcards, with a button to h
 
     $this->get(lessonUrl($lesson))
         ->assertSeeInOrder(['Đồ dùng học tập', 'Trong lớp học', 'data-word-scene-read="repeat"', 'data-word-scene-read="find"', 'data-word-scene-toggle', 'data-text="desk"', 'Nội dung bài học'], false);
+});
+
+it('shows the pictures as a book under the description, in order, with a pin at each audio point opening the bottom player', function () {
+    Storage::fake('public');
+    $lesson = publishedLesson(['description' => 'Mô tả bài học', 'passage' => '<p>Passage text</p>']);
+    $second = LessonImage::factory()->for($lesson)->create(['image' => 'lesson-images/second.png', 'sort_order' => 2]);
+    $first = LessonImage::factory()->for($lesson)->create(['image' => 'lesson-images/first.png', 'sort_order' => 1]);
+    LessonImageAudio::factory()->for($first)->create(['audio' => 'lesson-images/audio/lion.mp3', 'x' => 0.25, 'y' => 0.5]);
+
+    $this->get(lessonUrl($lesson))
+        ->assertSeeInOrder([
+            'Mô tả bài học',
+            'data-lesson-book',
+            $first->image_url,
+            'data-src="'.Storage::disk('public')->url('lesson-images/audio/lion.mp3').'"',
+            'left: 25%; top: 50%',
+            $second->image_url,
+            'data-book-prev',
+            'data-book-next',
+            'data-lesson-image-player',
+            'Passage text',
+        ], false);
+});
+
+it('turns the last page of the book to the next lesson, when there is one', function () {
+    $course = Course::factory()->published()->create();
+    $unit = Unit::factory()->for($course)->create();
+    $lesson = Lesson::factory()->published()->for($unit)->create(['sort_order' => 1]);
+    $next = Lesson::factory()->published()->for($unit)->create(['sort_order' => 2]);
+    LessonImage::factory()->for($lesson)->create();
+    LessonImage::factory()->for($next)->create();
+
+    $this->get(lessonUrl($lesson))->assertSee('data-next-url="'.lessonUrl($next).'"', false);
+    $this->get(lessonUrl($next))->assertSee('data-lesson-book', false)->assertDontSee('data-next-url', false);
+});
+
+it('has no book when the lesson has no picture', function () {
+    $this->get(lessonUrl(publishedLesson()))->assertDontSee('data-lesson-book', false);
 });
 
 it('leaves out the word scenes that have no picture or no drawn word', function () {

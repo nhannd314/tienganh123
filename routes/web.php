@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ClassScheduleController;
+use App\Http\Controllers\Admin\LessonImagesController;
 use App\Http\Controllers\Admin\WordScenesController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -166,6 +167,16 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('quan-tri/word-scenes')-
     Route::put('/{wordScene}', [WordScenesController::class, 'update'])->name('update');
     Route::post('/{wordScene}/items', [WordScenesController::class, 'storeItem'])->name('items.store');
     Route::delete('/{wordScene}/items/{item}', [WordScenesController::class, 'destroyItem'])->scopeBindings()->name('items.destroy');
+});
+
+// The pictures of a lesson with audio files pinned on them: edited here, opened from the lesson in the Filament panel.
+Route::middleware(['auth', EnsureAdmin::class])->prefix('quan-tri/lessons/{lesson}/anh')->name('admin.lesson-images.')->group(function () {
+    Route::get('/', [LessonImagesController::class, 'index'])->name('index');
+    Route::post('/', [LessonImagesController::class, 'store'])->name('store');
+    Route::delete('/{image}', [LessonImagesController::class, 'destroy'])->scopeBindings()->name('destroy');
+    Route::post('/{image}/audio', [LessonImagesController::class, 'storeAudio'])->name('audios.store');
+    Route::put('/{image}/audio/{audio}', [LessonImagesController::class, 'updateAudio'])->name('audios.update');
+    Route::delete('/{image}/audio/{audio}', [LessonImagesController::class, 'destroyAudio'])->name('audios.destroy');
 });
 
 // The class timetable: the month to edit for admins, the week of the latest classes for everyone else.

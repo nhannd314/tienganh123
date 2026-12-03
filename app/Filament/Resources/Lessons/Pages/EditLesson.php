@@ -35,6 +35,11 @@ class EditLesson extends EditRecord
                 ->color('gray')
                 ->visible(fn (Lesson $record): bool => $record->is_published && $record->unit->course->is_published)
                 ->url(fn (Lesson $record): string => route('lessons.show', [$record->unit->course, $record->unit, $record]), shouldOpenInNewTab: true),
+            Action::make('images')
+                ->label('Images & audio')
+                ->icon(Heroicon::OutlinedPhoto)
+                ->color('gray')
+                ->url(fn (Lesson $record): string => route('admin.lesson-images.index', $record)),
             DeleteAction::make(),
         ];
     }

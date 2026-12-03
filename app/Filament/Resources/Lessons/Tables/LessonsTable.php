@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Lessons\Tables;
 
 use App\Models\Course;
+use App\Models\Lesson;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -61,6 +64,10 @@ class LessonsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('images')
+                    ->label('Images & audio')
+                    ->icon(Heroicon::OutlinedPhoto)
+                    ->url(fn (Lesson $record): string => route('admin.lesson-images.index', $record)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -66,7 +66,7 @@
             aria-label="Nghe và đọc theo"
             class="m-0 size-full max-h-none max-w-none overflow-hidden bg-fg-strong p-0 text-white backdrop:bg-black open:flex"
         >
-            <div class="relative flex size-full flex-col">
+            <div class="relative flex size-full cursor-pointer flex-col">
                 <div class="flex flex-none items-center justify-between gap-4 px-4 py-3 md:px-8">
                     <span data-repeat-counter class="type-body tabular-nums text-white/70"></span>
 
@@ -90,10 +90,13 @@
                                 <p data-repeat-ipa class="font-ipa text-2xl text-white/80 md:text-4xl" style="font-family: var(--font-ipa)" hidden></p>
                             </div>
                             <p data-repeat-meaning class="text-2xl text-balance text-white/90 md:text-4xl" hidden></p>
+                            {{-- Shown while paused; always takes its room so the word does not move when it appears. --}}
+                            <span data-repeat-paused class="mt-2 opacity-0 inline-flex size-11 items-center justify-center rounded-full bg-white/15 md:size-12" aria-hidden="true">
+                                <i class="icon-play ml-0.5 text-2xl leading-none"></i>
+                            </span>
                         </div>
                     </div>
-                </div>
-            </div>
+                </div>            </div>
         </dialog>
     @endunless
 

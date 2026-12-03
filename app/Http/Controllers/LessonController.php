@@ -7,6 +7,7 @@ use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\LessonImage;
 use App\Models\Sentence;
 use App\Models\Unit;
 use App\Models\Word;
@@ -34,7 +35,7 @@ class LessonController extends Controller
     {
         abort_unless($course->is_published && $lesson->is_published, 404);
 
-        $lesson->load(['flashcardSets.flashcards.word', 'sentenceSet.sentences', 'wordScenes' => fn ($query) => $query->orderByPivot('id'), 'wordScenes.items.word']);
+        $lesson->load(['flashcardSets.flashcards.word', 'sentenceSet.sentences', 'wordScenes' => fn ($query) => $query->orderByPivot('id'), 'wordScenes.items.word', 'images.audios']);
 
         $words = $lesson->words;
         $exampleSentences = $this->exampleSentences($lesson);
@@ -49,6 +50,7 @@ class LessonController extends Controller
             'nextLesson' => $position['next'],
             'words' => $words,
             'exampleSentences' => $exampleSentences,
+            'lessonImages' => $lesson->images->filter(fn (LessonImage $image): bool => filled($image->image)),
             'flashcardSets' => $lesson->flashcardSets,
             'wordScenes' => $lesson->wordScenes->filter(fn (WordScene $scene): bool => filled($scene->image) && $scene->items->contains(fn (WordSceneItem $item): bool => $item->hasRectangle())),
             'descriptionHtml' => filled($lesson->description) ? RichContentRenderer::make($lesson->description)->toHtml() : '',

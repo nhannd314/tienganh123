@@ -97,6 +97,16 @@ class Lesson extends Model
     }
 
     /**
+     * The pictures of the lesson, each with audio clips pinned on it, in the order they are shown.
+     *
+     * @return HasMany<LessonImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(LessonImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * @return HasMany<LessonReview, $this>
      */
     public function reviews(): HasMany

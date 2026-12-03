@@ -271,7 +271,7 @@ document.addEventListener('click', (event) => {
     swapIcon(button, hidden ? 'eye' : 'eye-off');
 });
 
-// Align the fixed player with the main (left) column of the lesson page.
+// Align the fixed passage player with the main (left) column of the lesson page.
 const placePassagePlayer = () => {
     const inner = document.querySelector('[data-passage-player-inner]');
     const column = document.querySelector('[data-lesson-main]');
@@ -282,6 +282,16 @@ const placePassagePlayer = () => {
         inner.style.marginLeft = `${rect.left}px`;
         inner.style.width = `${rect.width}px`;
     }
+};
+
+// Only one of the fixed players of the lesson page is open at a time: opening one stops and hides the other.
+const closeOtherPlayer = (player) => {
+    document.querySelectorAll('[data-passage-player], [data-lesson-image-player]').forEach((other) => {
+        if (other !== player) {
+            other.querySelector('audio')?.pause();
+            other.hidden = true;
+        }
+    });
 };
 
 window.addEventListener('resize', placePassagePlayer);
@@ -309,9 +319,117 @@ document.addEventListener('click', (event) => {
         return;
     }
 
+    closeOtherPlayer(player);
     placePassagePlayer();
     player.hidden = false;
     audio.paused ? audio.play().catch(() => {}) : audio.pause();
+});
+
+// Lesson pictures: a pin opens the player fixed to the bottom of the page with its audio and plays it; clicking the
+// pin that is playing pauses it, closing the player stops it. The pin of the audio playing is marked with `data-playing`.
+document.addEventListener('click', (event) => {
+    const pin = event.target.closest('[data-lesson-image-play]');
+    const close = event.target.closest('[data-lesson-image-player-close]');
+    const player = document.querySelector('[data-lesson-image-player]');
+    const audio = player?.querySelector('audio');
+
+    if (!audio || (!pin && !close)) {
+        return;
+    }
+
+    if (close) {
+        audio.pause();
+        player.hidden = true;
+
+        return;
+    }
+
+    if (audio.dataset.pinSrc === pin.dataset.src && !player.hidden) {
+        audio.paused ? audio.play().catch(() => {}) : audio.pause();
+
+        return;
+    }
+
+    window.playingAudio?.pause();
+    closeOtherPlayer(player);
+    audio.dataset.pinSrc = pin.dataset.src;
+    audio.src = pin.dataset.src;
+    player.hidden = false;
+    audio.play().catch(() => {});
+});
+
+document.querySelectorAll('[data-lesson-image-player] audio').forEach((audio) => {
+    const sync = () => {
+        document.querySelectorAll('[data-lesson-image-play]').forEach((pin) => {
+            const playing = !audio.paused && pin.dataset.src === audio.dataset.pinSrc;
+
+            pin.toggleAttribute('data-playing', playing);
+            pin.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        });
+    };
+
+    audio.addEventListener('play', sync);
+    audio.addEventListener('pause', sync);
+    audio.addEventListener('ended', sync);
+});
+
+// Lesson book (x-lesson-images): the pictures two by two like an open book (one by one below 768px). The side buttons turn the
+// pages; past the last pictures the next button opens the next lesson (`data-next-url`), or is disabled when there is none.
+// A wide spread holding a single picture (an odd count) keeps it on the left page and shows a blank right page (`data-book-placeholder`).
+document.querySelectorAll('[data-lesson-book]').forEach((book) => {
+    const pages = [...book.querySelectorAll('[data-book-page]')];
+    const previousButton = book.querySelector('[data-book-prev]');
+    const nextButton = book.querySelector('[data-book-next]');
+    const counter = book.querySelector('[data-book-counter]');
+    const placeholder = book.querySelector('[data-book-placeholder]');
+    const { nextUrl } = book.dataset;
+    const wide = window.matchMedia('(min-width: 768px)');
+    const perSpread = () => (wide.matches ? 2 : 1);
+
+    let first = 0;
+
+    const isAtEnd = () => first + perSpread() >= pages.length;
+
+    const show = () => {
+        first -= first % perSpread();
+
+        const last = Math.min(first + perSpread(), pages.length);
+
+        pages.forEach((page, index) => {
+            page.hidden = index < first || index >= last;
+        });
+
+        if (placeholder) {
+            placeholder.hidden = !(wide.matches && last - first === 1);
+        }
+
+        counter.textContent = last - first === 2 ? `${first + 1}–${last} / ${pages.length}` : `${first + 1} / ${pages.length}`;
+        previousButton.disabled = first === 0;
+        nextButton.disabled = isAtEnd() && !nextUrl;
+        nextButton.title = nextButton.ariaLabel = isAtEnd() && nextUrl ? 'Bài tiếp theo' : 'Trang sau';
+    };
+
+    previousButton.addEventListener('click', () => {
+        first = Math.max(0, first - perSpread());
+        show();
+    });
+
+    nextButton.addEventListener('click', () => {
+        if (isAtEnd()) {
+            if (nextUrl) {
+                window.location.assign(nextUrl);
+            }
+
+            return;
+        }
+
+        first += perSpread();
+        show();
+    });
+
+    wide.addEventListener('change', show);
+
+    show();
 });
 
 document.querySelectorAll('[data-passage-player] audio').forEach((audio) => {
@@ -441,12 +559,63 @@ syncZoomButtons(1);
  * Listen and repeat (vocabulary table): `[data-vocab-action="listen-repeat"]` opens the full screen `[data-repeat-dialog]` (like the
  * chant). It says "Listen and repeat", then shows every word of the table, one at a time, and reads it once in UK and once in US,
  * pausing after each reading so the student can repeat. The readings use the audio buttons of the table row.
+ * A click anywhere else in the popup pauses it (a small play sign shows under the word) and the next one resumes it.
  * `data-repeat-close` or Escape closes it and stops everything.
  */
 const REPEAT_PAUSE_MS = 2200;
 const repeatSessions = new WeakMap();
 
 const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+// Pausing a listen and repeat session: a click in the popup (or Space) pauses the reading under way and the waits between the
+// words; the next click resumes them where they stopped. Closing the popup while paused ends the session.
+const untilResumed = (session) => (session.paused && !session.cancelled
+    ? new Promise((resolve) => session.resumeWaiters.push(resolve))
+    : Promise.resolve());
+
+const pausableWait = async (milliseconds, session) => {
+    let left = milliseconds;
+
+    while (left > 0 && !session.cancelled) {
+        if (session.paused) {
+            await untilResumed(session);
+
+            continue;
+        }
+
+        const step = Math.min(100, left);
+
+        await wait(step);
+
+        if (!session.paused) {
+            left -= step;
+        }
+    }
+};
+
+const setRepeatPaused = (dialog, session, paused) => {
+    if (session.cancelled || session.paused === paused) {
+        return;
+    }
+
+    session.paused = paused;
+    dialog.querySelector('[data-repeat-paused]')?.classList.toggle('opacity-0', !paused);
+
+    if (paused) {
+        const audio = window.playingAudio;
+
+        session.pausedAudio = audio && !audio.paused && !audio.ended ? audio : null;
+        session.pausedAudio?.pause();
+        window.speechSynthesis?.pause();
+
+        return;
+    }
+
+    session.pausedAudio?.play().catch(() => {});
+    session.pausedAudio = null;
+    window.speechSynthesis?.resume();
+    session.resumeWaiters.splice(0).forEach((resolve) => resolve());
+};
 
 // Play the recorded file of an audio button, or speak its text when there is no file or it cannot be played.
 const playAudioButton = (button) => new Promise((resolve) => {
@@ -524,11 +693,13 @@ const runListenAndRepeat = async (dialog, table, session) => {
     dialog.querySelector('[data-repeat-counter]').textContent = '';
 
     await playIntro(dialog.dataset.introSrc, 'Listen and repeat');
-    await wait(1000);
+    await pausableWait(1000, session);
 
     for (const [index, row] of rows.entries()) {
         for (const lang of ['en-GB', 'en-US']) {
             const audioButton = row.querySelector(`[data-audio-button][data-lang="${lang}"]`);
+
+            await untilResumed(session);
 
             if (session.cancelled) {
                 return;
@@ -545,7 +716,7 @@ const runListenAndRepeat = async (dialog, table, session) => {
                 return;
             }
 
-            await wait(REPEAT_PAUSE_MS);
+            await pausableWait(REPEAT_PAUSE_MS, session);
         }
     }
 
@@ -564,6 +735,18 @@ document.addEventListener('click', (event) => {
         return;
     }
 
+    const openDialog = event.target.closest('[data-repeat-dialog]');
+
+    if (openDialog) {
+        const session = repeatSessions.get(openDialog);
+
+        if (session) {
+            setRepeatPaused(openDialog, session, !session.paused);
+        }
+
+        return;
+    }
+
     const table = document.querySelector('[data-vocab-table]');
     const dialog = open?.closest('section')?.querySelector('[data-repeat-dialog]');
 
@@ -571,7 +754,9 @@ document.addEventListener('click', (event) => {
         return;
     }
 
-    const session = { cancelled: false };
+    const session = { cancelled: false, paused: false, pausedAudio: null, resumeWaiters: [] };
+
+    dialog.querySelector('[data-repeat-paused]')?.classList.add('opacity-0');
 
     repeatSessions.set(dialog, session);
     window.speechSynthesis?.cancel();
@@ -593,9 +778,11 @@ document.addEventListener('close', (event) => {
 
     if (session) {
         session.cancelled = true;
+        session.resumeWaiters.splice(0).forEach((resolve) => resolve());
         repeatSessions.delete(dialog);
     }
 
+    window.speechSynthesis?.resume();
     window.speechSynthesis?.cancel();
     window.playingAudio?.pause();
 

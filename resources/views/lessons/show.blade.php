@@ -33,6 +33,15 @@
         @endif
     </section>
 
+    {{-- Pictures of the lesson with audio pinned on them: a book as wide as the content, right under the description --}}
+    @if ($lessonImages->isNotEmpty())
+        <x-lesson-images
+            :images="$lessonImages"
+            :title="$lesson->title"
+            :next-url="$nextLesson ? route('lessons.show', [$course, $nextLesson->unit, $nextLesson]) : null"
+        />
+    @endif
+
     <div data-sidebar-layout class="group/layout flex flex-wrap items-start gap-10">
         <div data-lesson-main class="flex min-w-0 flex-[999_1_560px] flex-col gap-10">
             {{-- Passage --}}
