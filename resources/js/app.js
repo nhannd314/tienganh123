@@ -373,22 +373,171 @@ document.querySelectorAll('[data-lesson-image-player] audio').forEach((audio) =>
     audio.addEventListener('ended', sync);
 });
 
+const BOOK_ZOOM_MIN = 0.5;
+const BOOK_ZOOM_MAX = 3;
+const BOOK_ZOOM_STEP = 0.25;
+
 // Lesson book (x-lesson-images): the pictures two by two like an open book (one by one below 768px). The side buttons turn the
 // pages; past the last pictures the next button opens the next lesson (`data-next-url`), or is disabled when there is none.
 // A wide spread holding a single picture (an odd count) keeps it on the left page and shows a blank right page (`data-book-placeholder`).
+// Turning a page flips it over the spine (around the left edge when one by one), unless the reader asks for reduced motion.
+// Every turn plays the page sound (`data-flip-sound`).
+// The full screen button (`data-book-fullscreen`) enlarges the book to fill the screen; the same button or Escape shrinks it back.
+// The - / + buttons resize the pictures from 50% to 300%; past 100% the book keeps its height and the pictures scroll (or are
+// dragged with the mouse) inside it.
 document.querySelectorAll('[data-lesson-book]').forEach((book) => {
     const pages = [...book.querySelectorAll('[data-book-page]')];
     const previousButton = book.querySelector('[data-book-prev]');
     const nextButton = book.querySelector('[data-book-next]');
     const counter = book.querySelector('[data-book-counter]');
+    const fullscreenButton = book.querySelector('[data-book-fullscreen]');
+    const zoomOutButton = book.querySelector('[data-book-zoom-out]');
+    const zoomInButton = book.querySelector('[data-book-zoom-in]');
+    const zoomLevel = book.querySelector('[data-book-zoom-level]');
     const placeholder = book.querySelector('[data-book-placeholder]');
-    const { nextUrl } = book.dataset;
+    const { nextUrl, flipSound } = book.dataset;
+    const sound = new Audio(flipSound);
     const wide = window.matchMedia('(min-width: 768px)');
     const perSpread = () => (wide.matches ? 2 : 1);
 
+    const spread = pages[0].parentElement;
+    const content = spread.parentElement;
+    const viewport = content.parentElement;
+    const card = viewport.parentElement;
+
     let first = 0;
+    let zoom = 1;
+    let turning = false;
+    let flip = null;
 
     const isAtEnd = () => first + perSpread() >= pages.length;
+
+    const isExpanded = () => book.hasAttribute('data-expanded');
+
+    // Size the pictures to the zoom level, keeping the point in the middle of the viewport there.
+    const applyZoom = () => {
+        const centreX = (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
+        const centreY = (viewport.scrollTop + viewport.clientHeight / 2) / viewport.scrollHeight;
+
+        content.style.width = '';
+        viewport.style.height = '';
+        viewport.style.overflow = '';
+        viewport.style.cursor = '';
+
+        if (zoom > 1) {
+            viewport.style.height = `${content.offsetHeight}px`;
+            viewport.style.overflow = 'auto';
+            viewport.style.cursor = 'grab';
+        }
+
+        if (zoom !== 1) {
+            content.style.width = `${zoom * 100}%`;
+        }
+
+        viewport.scrollLeft = centreX * viewport.scrollWidth - viewport.clientWidth / 2;
+        viewport.scrollTop = centreY * viewport.scrollHeight - viewport.clientHeight / 2;
+
+        zoomLevel.textContent = `${zoom * 100}%`;
+        zoomOutButton.disabled = zoom <= BOOK_ZOOM_MIN;
+        zoomInButton.disabled = zoom >= BOOK_ZOOM_MAX;
+    };
+
+    const setZoom = (value) => {
+        flip?.finish();
+        zoom = Math.min(BOOK_ZOOM_MAX, Math.max(BOOK_ZOOM_MIN, value));
+        applyZoom();
+    };
+
+    zoomOutButton.addEventListener('click', () => setZoom(zoom - BOOK_ZOOM_STEP));
+    zoomInButton.addEventListener('click', () => setZoom(zoom + BOOK_ZOOM_STEP));
+
+    // Drag the enlarged pictures with the mouse; touch screens scroll them by themselves.
+    viewport.addEventListener('pointerdown', (event) => {
+        if (zoom <= 1 || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const { clientX, clientY } = event;
+        const { scrollLeft, scrollTop } = viewport;
+        const drag = (move) => {
+            viewport.scrollLeft = scrollLeft - (move.clientX - clientX);
+            viewport.scrollTop = scrollTop - (move.clientY - clientY);
+        };
+        const stop = () => {
+            viewport.removeEventListener('pointermove', drag);
+            viewport.style.cursor = zoom > 1 ? 'grab' : '';
+        };
+
+        viewport.setPointerCapture(event.pointerId);
+        viewport.style.cursor = 'grabbing';
+        viewport.addEventListener('pointermove', drag);
+        viewport.addEventListener('lostpointercapture', stop, { once: true });
+    });
+
+    // Enlarged, the book is as wide as the screen allows while its tallest visible picture still fits the height.
+    const fit = () => {
+        if (!isExpanded()) {
+            card.style.width = '';
+            applyZoom();
+
+            return;
+        }
+
+        const style = getComputedStyle(book);
+        const width = book.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const height = book.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const ratios = pages
+            .filter((page) => !page.hidden)
+            .map((page) => page.querySelector('img'))
+            .filter((image) => image.naturalHeight)
+            .map((image) => image.naturalWidth / image.naturalHeight);
+
+        card.style.width = ratios.length ? `${Math.min(width, height * Math.min(...ratios) * perSpread())}px` : `${width}px`;
+        applyZoom();
+    };
+
+    const setExpanded = (expanded) => {
+        if (expanded === isExpanded()) {
+            return;
+        }
+
+        flip?.finish();
+        book.toggleAttribute('data-expanded', expanded);
+        document.body.style.overflow = expanded ? 'hidden' : '';
+        fullscreenButton.setAttribute('aria-pressed', String(expanded));
+        fullscreenButton.title = fullscreenButton.ariaLabel = expanded ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+        swapIcon(fullscreenButton, expanded ? 'minimize' : 'maximize');
+        fit();
+
+        // Also hide the browser bars where it can (not on iPhone, where the book only fills the page).
+        if (expanded) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    };
+
+    fullscreenButton.addEventListener('click', () => setExpanded(!isExpanded()));
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            setExpanded(false);
+        }
+    });
+    // The browser takes Escape for itself in full screen, so follow it out.
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+            setExpanded(false);
+        }
+    });
+    window.addEventListener('resize', () => {
+        flip?.finish();
+        fit();
+    });
+    pages.forEach((page) => page.querySelector('img').addEventListener('load', fit));
+    // Enlarged, the book makes room for the audio player only while that is open.
+    new MutationObserver(fit).observe(book.querySelector('[data-lesson-image-player]'), { attributeFilter: ['hidden'] });
 
     const show = () => {
         first -= first % perSpread();
@@ -407,12 +556,143 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
         previousButton.disabled = first === 0;
         nextButton.disabled = isAtEnd() && !nextUrl;
         nextButton.title = nextButton.ariaLabel = isAtEnd() && nextUrl ? 'Bài tiếp theo' : 'Trang sau';
+        fit();
     };
 
-    previousButton.addEventListener('click', () => {
-        first = Math.max(0, first - perSpread());
-        show();
+    // The elements filling the spread now (the blank page counts), each with its copy and its place in the card.
+    const snapshot = () => [...spread.children].filter((page) => !page.hidden).map((page) => {
+        const copy = page.cloneNode(true);
+
+        // The copy is only a picture of the page: the page and pin scripts must not find it.
+        [copy, ...copy.querySelectorAll('*')].forEach((element) => {
+            ['data-book-page', 'data-book-placeholder', 'data-lesson-image-play'].forEach((name) => element.removeAttribute(name));
+        });
+        copy.querySelectorAll('img').forEach((image) => (image.loading = 'eager'));
+        Object.assign(copy.style, {
+            position: 'absolute',
+            top: `${page.offsetTop}px`,
+            left: '0',
+            width: `${page.offsetWidth}px`,
+            height: `${page.offsetHeight}px`,
+        });
+
+        return { copy, left: page.offsetLeft, width: page.offsetWidth };
     });
+
+    const element = (className, ...children) => {
+        const node = document.createElement('div');
+        node.className = className;
+        node.append(...children);
+
+        return node;
+    };
+
+    // A part of the overlay, as wide as the page it copies and standing where that page stands.
+    const slot = (className, { left, width }, ...children) => {
+        const node = element(className, ...children);
+        Object.assign(node.style, { left: `${left}px`, width: `${width}px` });
+
+        return node;
+    };
+
+    // Lay copies of the old pages over the new spread and turn one leaf of them, until the new spread is all that is left.
+    const animateTurn = async (before, after, forward) => {
+        const isDouble = before.length === 2;
+        const [turned, stayed] = forward ? [before.at(-1), before[0]] : [before[0], before.at(-1)];
+        const overlay = element('book-flip');
+        let leaf;
+        let angles;
+
+        if (isDouble) {
+            const landed = forward ? after[0] : after[1];
+
+            leaf = slot('book-leaf', turned, element('book-face', turned.copy), element('book-face book-face-back', landed.copy));
+            leaf.style.transformOrigin = forward ? 'left center' : 'right center';
+            angles = [0, forward ? -180 : 180];
+            overlay.append(slot('book-still', stayed, stayed.copy), leaf);
+        } else {
+            // One page at a time: the old page swings away to the left, or the new one swings back in over it.
+            const moving = forward ? before[0] : after[0];
+
+            leaf = slot('book-leaf', moving, element('book-face', moving.copy));
+            leaf.style.transformOrigin = 'left center';
+            angles = forward ? [0, -105] : [-105, 0];
+
+            if (!forward) {
+                overlay.append(slot('book-still', before[0], before[0].copy));
+            }
+
+            overlay.append(leaf);
+        }
+
+        content.append(overlay);
+
+        // The lifted page is taller than the card in perspective, so it must not be clipped while it turns (unless zoomed in).
+        if (zoom <= 1) {
+            card.style.overflow = viewport.style.overflow = 'visible';
+        }
+
+        flip = leaf.animate(
+            angles.map((angle) => ({ transform: `rotateY(${angle}deg)` })),
+            { duration: isDouble ? 800 : 550, easing: 'cubic-bezier(0.45, 0.05, 0.35, 1)', fill: 'both' },
+        );
+
+        try {
+            await flip.finished;
+        } finally {
+            overlay.remove();
+            card.style.overflow = '';
+            viewport.style.overflow = zoom > 1 ? 'auto' : '';
+            flip = null;
+        }
+    };
+
+    const playFlipSound = () => {
+        sound.currentTime = 0;
+        // A blocked or unsupported sound must never stop the page from turning.
+        sound.play().catch(() => {});
+    };
+
+    const turnTo = async (target) => {
+        if (turning || target === first) {
+            return;
+        }
+
+        if (!content.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            first = target;
+            show();
+            viewport.scrollTo(0, 0);
+            playFlipSound();
+
+            return;
+        }
+
+        turning = true;
+
+        try {
+            // Load the pictures of the coming pages first, so the leaf never shows an empty page.
+            await Promise.all(pages.slice(target, target + perSpread()).map((page) => {
+                const image = page.querySelector('img');
+                image.loading = 'eager';
+
+                return image.decode().catch(() => {});
+            }));
+
+            const forward = target > first;
+            const before = snapshot();
+
+            first = target;
+            show();
+            viewport.scrollTo(0, 0);
+            playFlipSound();
+
+            await animateTurn(before, snapshot(), forward);
+        } finally {
+            turning = false;
+        }
+    };
+
+    previousButton.addEventListener('click', () => turnTo(Math.max(0, first - perSpread())));
 
     nextButton.addEventListener('click', () => {
         if (isAtEnd()) {
@@ -423,11 +703,13 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
             return;
         }
 
-        first += perSpread();
-        show();
+        turnTo(first + perSpread());
     });
 
-    wide.addEventListener('change', show);
+    wide.addEventListener('change', () => {
+        flip?.finish();
+        show();
+    });
 
     show();
 });

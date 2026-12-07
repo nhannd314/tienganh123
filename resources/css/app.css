@@ -397,6 +397,42 @@
     animation: achievement-in 0.3s ease-out;
 }
 
+/* Lesson book (x-lesson-images): copies of the pages laid over the spread while a leaf turns. */
+.book-flip {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    perspective: 2800px;
+}
+
+.book-still,
+.book-leaf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.book-leaf {
+    transform-style: preserve-3d;
+}
+
+.book-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.book-face-back {
+    transform: rotateY(180deg);
+}
+
+.book-still > *,
+.book-face > * {
+    background-color: var(--color-surface-card);
+}
+
 /* Lesson passage: hidden marked words keep their width but show no text and open no popover. */
 [data-passage][data-labels-hidden] [data-passage-label] {
     color: transparent;
