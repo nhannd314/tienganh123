@@ -67,7 +67,7 @@ class Course extends Model
     /**
      * The learners with the highest total score over the lessons of the course, best first (ties go to whoever has the
      * lowest user id). A learner's `progress` is the average review percent of all the lessons of the course, so a lesson
-     * they have not started counts as 0.
+     * they have not started counts as 0. A learner without any point is left out.
      *
      * @return Collection<int, array{name: string, points: int, progress: int}>
      */
@@ -83,6 +83,7 @@ class Course extends Model
             ->whereIn('lesson_id', $lessonIds)
             ->groupBy('user_id')
             ->selectRaw('user_id, sum(score) as points, sum(percent) as percent_sum')
+            ->havingRaw('sum(score) > 0')
             ->orderByDesc('points')
             ->orderBy('user_id')
             ->limit($limit)

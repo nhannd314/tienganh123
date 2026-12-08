@@ -20,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'phone', 'avatar', 'birthday', 'grade', 'school', 'parent_email', 'parent_phone', 'password', 'membership', 'membership_expires_on', 'affiliate_commission_rate', 'affiliate_bank_name', 'affiliate_bank_account_number', 'affiliate_bank_account_name'])]
+#[Fillable(['name', 'email', 'phone', 'avatar', 'birthday', 'grade', 'school', 'classroom_id', 'parent_email', 'parent_phone', 'password', 'membership', 'membership_expires_on', 'affiliate_commission_rate', 'affiliate_bank_name', 'affiliate_bank_account_number', 'affiliate_bank_account_name'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -60,6 +60,26 @@ class User extends Authenticatable implements FilamentUser
             'referred_at' => 'datetime',
             'affiliate_commission_rate' => 'integer',
         ];
+    }
+
+    /**
+     * The class the learner studies in, if any.
+     *
+     * @return BelongsTo<Classroom, $this>
+     */
+    public function classroom(): BelongsTo
+    {
+        return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * The best score of the user in each lesson they have scored in.
+     *
+     * @return HasMany<LessonScore, $this>
+     */
+    public function lessonScores(): HasMany
+    {
+        return $this->hasMany(LessonScore::class);
     }
 
     /**

@@ -3,10 +3,8 @@
 namespace App\Services;
 
 use App\Events\LearnerAchieved;
-use App\Models\Lesson;
 use App\Models\LessonScore;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -33,11 +31,13 @@ class Leaderboard
 
     /**
      * Work the BXH out again after the user beat their best score: when it changed, put it in the cache, and when the user
-     * climbed (or came in), announce it (see LearnerAchieved::leaderboardRank).
+     * climbed (or came in), announce it (see LearnerAchieved::leaderboardRank). `$before` is the BXH as top() gave it before
+     * the new score was saved: an expired cache read after saving would already hold that score, and hide the climb.
+     *
+     * @param  list<array{userId: int, name: string, avatarUrl: string|null, points: int}>  $before
      */
-    public function refreshAfterScoreOf(User $user): void
+    public function refreshAfterScoreOf(User $user, array $before): void
     {
-        $before = $this->top();
         $after = $this->compute();
 
         if ($after === $before) {
@@ -56,21 +56,17 @@ class Leaderboard
 
     /**
      * Top SIZE learners by the total of their best scores over all the published lessons, best first (ties go to whoever
-     * has the lowest user id).
+     * has the lowest user id). A learner without any point is left out.
      *
      * @return list<array{userId: int, name: string, avatarUrl: string|null, points: int}>
      */
     private function compute(): array
     {
-        $lessonIds = Lesson::query()
-            ->published()
-            ->whereHas('unit', fn (Builder $unit) => $unit->whereHas('course', fn (Builder $course) => $course->published()))
-            ->select('lessons.id');
-
         return LessonScore::query()
-            ->whereIn('lesson_id', $lessonIds)
+            ->onPublishedLessons()
             ->groupBy('user_id')
             ->selectRaw('user_id, sum(score) as points')
+            ->havingRaw('sum(score) > 0')
             ->orderByDesc('points')
             ->orderBy('user_id')
             ->limit(self::SIZE)

@@ -238,6 +238,7 @@ it('ranks the learners of a course by the total score of its lessons', function 
     $second->scores()->create(['user_id' => $top->id, 'score' => 30, 'percent' => 50]);
     $first->scores()->create(['user_id' => $runnerUp->id, 'score' => 60, 'percent' => 100]);
     $other->scores()->create(['user_id' => $runnerUp->id, 'score' => 500, 'percent' => 100]);
+    $first->scores()->create(['user_id' => User::factory()->create()->id, 'score' => 0, 'percent' => 0]);
 
     expect($course->topLearners()->all())->toBe([
         ['name' => 'Học Sinh Giỏi', 'points' => 70, 'progress' => 75],

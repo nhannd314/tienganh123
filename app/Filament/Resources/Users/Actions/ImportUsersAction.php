@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Users\Actions;
 
 use App\Enums\Membership;
+use App\Models\Classroom;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -40,12 +42,18 @@ class ImportUsersAction extends Action
                     ->rows(12)
                     ->placeholder("Nguyễn Văn An | an@example.com | 0912345678\nTrần Thị Bình | binh@example.com | 0987654321")
                     ->helperText('Mỗi dòng một học sinh: họ tên | email | số điện thoại. Mật khẩu là 12345678. Dòng có email hoặc số điện thoại đã dùng sẽ bị bỏ qua.'),
+                Select::make('classroom_id')
+                    ->label('Lớp')
+                    ->options(fn (): array => Classroom::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->placeholder('Không')
+                    ->helperText('Áp dụng cho mọi học sinh được import.'),
                 Checkbox::make('is_member')
                     ->label('Thành viên Membership')
                     ->helperText('Membership không hết hạn.'),
             ])
             ->action(function (array $data): void {
-                $result = self::import((string) $data['user_lines'], (bool) ($data['is_member'] ?? false));
+                $result = self::import((string) $data['user_lines'], (bool) ($data['is_member'] ?? false), filled($data['classroom_id'] ?? null) ? (int) $data['classroom_id'] : null);
 
                 $notification = Notification::make()
                     ->title("Imported {$result['created']} users")
@@ -63,12 +71,12 @@ class ImportUsersAction extends Action
     }
 
     /**
-     * Create a user for each line `name | email | phone` (phone optional), with the default password. Lines missing a
+     * Create a user for each line `name | email | phone` (phone optional), with the default password, in the classroom if one is given. Lines missing a
      * name, with an invalid email or phone, or whose email or phone is already used, are skipped.
      *
      * @return array{created: int, skipped: list<string>}
      */
-    public static function import(string $text, bool $isMember): array
+    public static function import(string $text, bool $isMember, ?int $classroomId = null): array
     {
         $created = 0;
         $skipped = [];
@@ -103,6 +111,7 @@ class ImportUsersAction extends Action
                 'phone' => $phone,
                 'password' => self::DEFAULT_PASSWORD,
                 'membership' => $isMember ? Membership::Member : null,
+                'classroom_id' => $classroomId,
             ]);
 
             $created++;

@@ -119,6 +119,15 @@ it('announces a learner who climbs the BXH, and refreshes the cached BXH at once
     expect(announced('rank'))->toBe(1);
 });
 
+it('announces a climb of the BXH even when its cache has expired', function () {
+    $lesson = achievementLesson();
+    $this->actingAs(User::factory()->create());
+
+    sendReviewPart($lesson, 2);
+
+    expect(announced('rank'))->toBe(1);
+});
+
 it('keeps the BXH for 5 minutes when it is not refreshed by a new best score', function () {
     $lesson = achievementLesson();
 

@@ -766,6 +766,15 @@ it('keeps the best lesson score of a user and ranks the learners', function () {
         ->and($lesson->standingOf(User::factory()->create()))->toBe(['score' => 0, 'rank' => null, 'learners' => 2]);
 });
 
+it('leaves a score of 0 out of the top learners of a lesson', function () {
+    $lesson = Lesson::factory()->create();
+    $lesson->scores()->create(['user_id' => User::factory()->create()->id, 'score' => 0, 'percent' => 0]);
+
+    $topScores = $lesson->topScores();
+
+    expect($topScores)->toBeEmpty();
+});
+
 it('brings the review percent up to date even when the score is not a new best', function () {
     $lesson = Lesson::factory()->create();
     $user = User::factory()->create();

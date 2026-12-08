@@ -318,13 +318,13 @@ class Lesson extends Model
     }
 
     /**
-     * The learners with the best scores in the lesson, best first (ties go to whoever scored first).
+     * The learners with the best scores in the lesson, best first (ties go to whoever scored first). A score of 0 is left out.
      *
      * @return Collection<int, LessonScore>
      */
     public function topScores(int $limit = 10): Collection
     {
-        return $this->scores()->with('user')->orderByDesc('score')->orderBy('id')->limit($limit)->get();
+        return $this->scores()->with('user')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
     }
 
     /**

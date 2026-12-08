@@ -25,6 +25,14 @@ class Classroom extends Model
     }
 
     /**
+     * @return HasMany<User, $this>
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    /**
      * @return HasMany<ClassSession, $this>
      */
     public function sessions(): HasMany

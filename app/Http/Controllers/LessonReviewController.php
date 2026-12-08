@@ -235,6 +235,7 @@ class LessonReviewController extends Controller
         }
 
         if ($user) {
+            $leaderboardBefore = $leaderboard->top();
             $best = $lesson->recordScore($user);
             $isNewBest = $best->score > 0 && ($best->wasRecentlyCreated || $best->wasChanged('score'));
 
@@ -245,7 +246,7 @@ class LessonReviewController extends Controller
             }
 
             if ($isNewBest) {
-                $leaderboard->refreshAfterScoreOf($user);
+                $leaderboard->refreshAfterScoreOf($user, $leaderboardBefore);
             }
         }
 

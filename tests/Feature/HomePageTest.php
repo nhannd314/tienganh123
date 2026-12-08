@@ -83,6 +83,9 @@ it('ranks the learners in the leaderboard by their total score over all the publ
 });
 
 it('shows an empty leaderboard when nobody has scored', function () {
+    Lesson::factory()->published()->for(Unit::factory()->for(Course::factory()->published()))->create()
+        ->scores()->create(['user_id' => User::factory()->create()->id, 'score' => 0, 'percent' => 0]);
+
     $this->get(route('home'))->assertSee('Chưa có học sinh nào ghi điểm.');
 });
 

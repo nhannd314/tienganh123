@@ -3,12 +3,15 @@
 namespace App\Filament\Resources\Classrooms;
 
 use App\Filament\Resources\Classrooms\Pages\ManageClassrooms;
+use App\Filament\Resources\Classrooms\Pages\ViewClassroom;
+use App\Filament\Resources\Classrooms\RelationManagers\StudentsRelationManager;
 use App\Models\Classroom;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -52,6 +55,7 @@ class ClassroomResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
@@ -62,10 +66,18 @@ class ClassroomResource extends Resource
             ]);
     }
 
+    public static function getRelations(): array
+    {
+        return [
+            StudentsRelationManager::class,
+        ];
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ManageClassrooms::route('/'),
+            'view' => ViewClassroom::route('/{record}'),
         ];
     }
 }

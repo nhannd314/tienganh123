@@ -4,6 +4,10 @@ use App\Enums\Membership;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Classroom;
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Unit;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +27,26 @@ it('lists the learners and leaves the admins out', function () {
     Livewire::test(ListUsers::class)
         ->assertCanSeeTableRecords([$learner])
         ->assertCanNotSeeTableRecords([$this->admin, $otherAdmin]);
+});
+
+it('shows the total score of each learner over the published lessons, and sorts by it', function () {
+    $unit = Unit::factory()->for(Course::factory()->published())->create();
+    [$first, $second] = Lesson::factory()->published()->for($unit)->count(2)->create()->all();
+    $draft = Lesson::factory()->for($unit)->create();
+    [$strong, $weak, $idle] = User::factory()->count(3)->create();
+    $first->scores()->create(['user_id' => $strong->id, 'score' => 1200, 'percent' => 100]);
+    $second->scores()->create(['user_id' => $strong->id, 'score' => 40, 'percent' => 100]);
+    $first->scores()->create(['user_id' => $weak->id, 'score' => 60, 'percent' => 100]);
+    $draft->scores()->create(['user_id' => $weak->id, 'score' => 9000, 'percent' => 100]);
+
+    $list = Livewire::test(ListUsers::class);
+
+    $list->assertTableColumnStateSet('lesson_scores_sum_score', 1240, $strong)
+        ->assertTableColumnStateSet('lesson_scores_sum_score', 60, $weak)
+        ->assertTableColumnStateSet('lesson_scores_sum_score', 0, $idle)
+        ->assertTableColumnFormattedStateSet('lesson_scores_sum_score', '1.240', $strong)
+        ->sortTable('lesson_scores_sum_score', 'desc')
+        ->assertCanSeeTableRecords([$strong, $weak, $idle], inOrder: true);
 });
 
 it('does not open the edit page of an admin', function () {
@@ -80,6 +104,38 @@ it('makes the selected learners members at once and leaves the others alone', fu
         ->and($other->fresh()->membership)->toBeNull();
 });
 
+it('puts a learner in a classroom, and leaves them without one when it is deleted', function () {
+    $learner = User::factory()->create();
+    $classroom = Classroom::factory()->create();
+
+    Livewire::test(EditUser::class, ['record' => $learner->getRouteKey()])
+        ->fillForm(['classroom_id' => $classroom->id])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($learner->fresh()->classroom_id)->toBe($classroom->id);
+
+    $classroom->delete();
+
+    expect($learner->fresh())->not->toBeNull()->classroom_id->toBeNull();
+});
+
+it('moves the selected learners to a classroom, or out of one, at once', function (bool $removes) {
+    [$old, $new] = Classroom::factory()->count(2)->create();
+    [$first, $second, $other] = User::factory()->count(3)->create(['classroom_id' => $old->id]);
+    $classroomId = $removes ? null : $new->id;
+
+    Livewire::test(ListUsers::class)
+        ->selectTableRecords([$first->getKey(), $second->getKey()])
+        ->callAction(TestAction::make('assignClassroom')->table()->bulk(), ['classroom_id' => $classroomId])
+        ->assertHasNoFormErrors()
+        ->assertNotified('Đã đổi lớp');
+
+    expect($first->fresh()->classroom_id)->toBe($classroomId)
+        ->and($second->fresh()->classroom_id)->toBe($classroomId)
+        ->and($other->fresh()->classroom_id)->toBe($old->id);
+})->with(['to another classroom' => false, 'out of the classroom' => true]);
+
 it('turns off autofill for the phone and password of a learner', function () {
     Livewire::test(CreateUser::class)
         ->assertSeeHtml('autocomplete="new-password"')
@@ -117,6 +173,16 @@ it('imports a learner for each line with the default password, skipping invalid 
         ->and($an->isAdmin())->toBeFalse()
         ->and(User::firstWhere('email', 'binh@example.com')->phone)->toBeNull()
         ->and(User::count())->toBe(4);
+});
+
+it('puts the imported learners in the chosen classroom', function () {
+    $classroom = Classroom::factory()->create();
+
+    Livewire::test(ListUsers::class)
+        ->callAction('importUsers', ['user_lines' => 'Lê Chi | chi@example.com', 'classroom_id' => $classroom->id])
+        ->assertHasNoFormErrors();
+
+    expect(User::firstWhere('email', 'chi@example.com')->classroom_id)->toBe($classroom->id);
 });
 
 it('gives the imported learners a membership that never expires when the box is ticked', function () {

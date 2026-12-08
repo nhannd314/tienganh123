@@ -45,6 +45,12 @@ class UserForm
                     ->maxLength(50),
                 TextInput::make('school')
                     ->maxLength(255),
+                Select::make('classroom_id')
+                    ->label('Classroom')
+                    ->relationship('classroom', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->placeholder('Không'),
                 TextInput::make('parent_email')
                     ->email()
                     ->autocomplete(false)
