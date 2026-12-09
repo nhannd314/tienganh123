@@ -5,6 +5,7 @@ use App\Jobs\FetchWordPronunciation;
 use App\Models\User;
 use App\Models\Word;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -104,6 +105,26 @@ describe('job', function () {
         FetchWordPronunciation::dispatchSync($word);
 
         expect(Storage::disk('public')->get('audio/us/zzzqqx.mp3'))->toBe('azure-bytes')
+            ->and($word->fresh()->ipa_us)->toBeNull();
+    });
+
+    it('falls back to the numbered homograph entry when the plain slug is not found', function () {
+        $word = Word::factory()->create(['word' => 'bank', 'slug' => 'bank', 'ipa_us' => null, 'ipa_uk' => null]);
+        Http::fake(['*/definition/english/bank_1' => Http::response(oxfordEntry('/bæŋk/', '/bæŋk/'))]);
+        fakeOxford();
+
+        FetchWordPronunciation::dispatchSync($word);
+
+        expect($word->fresh())->ipa_us->toBe('/bæŋk/');
+    });
+
+    it('still makes the audio when the dictionary errors, then fails the job so it is retried', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => null]);
+        Http::fake(['*/definition/english/*' => Http::response('blocked', 403)]);
+        fakeOxford();
+
+        expect(fn () => FetchWordPronunciation::dispatchSync($word))->toThrow(RequestException::class);
+        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('azure-bytes')
             ->and($word->fresh()->ipa_us)->toBeNull();
     });
 

@@ -7,6 +7,8 @@ use App\Services\AzureTextToSpeech;
 use App\Services\OxfordLearnersPronunciation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -37,11 +39,22 @@ class FetchWordPronunciation implements ShouldQueue
      */
     public function handle(OxfordLearnersPronunciation $dictionary, AzureTextToSpeech $speech): void
     {
+        $ipaError = null;
+
         if (! $this->audioOnly) {
-            $this->fetchIpa($dictionary);
+            try {
+                $this->fetchIpa($dictionary);
+            } catch (RequestException $exception) {
+                Log::warning("Oxford IPA lookup failed for the word {$this->word->id} ({$this->word->word}): {$exception->getMessage()}");
+                $ipaError = $exception;
+            }
         }
 
         $this->generateAudio($speech);
+
+        if ($ipaError !== null) {
+            throw $ipaError;
+        }
     }
 
     private function fetchIpa(OxfordLearnersPronunciation $dictionary): void
@@ -53,6 +66,8 @@ class FetchWordPronunciation implements ShouldQueue
         $pronunciations = $dictionary->lookup($this->word->word);
 
         if ($pronunciations === null) {
+            Log::info("Oxford has no IPA for the word {$this->word->id} ({$this->word->word}).");
+
             return;
         }
 

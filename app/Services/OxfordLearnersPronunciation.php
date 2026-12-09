@@ -58,19 +58,48 @@ class OxfordLearnersPronunciation
      */
     public function lookup(string $word): ?array
     {
-        $response = $this->client()->get(self::BASE_URL.'/definition/english/'.rawurlencode(Str::slug($word)));
+        foreach ($this->slugCandidates($word) as $slug) {
+            $response = $this->client()->get(self::BASE_URL.'/definition/english/'.rawurlencode($slug));
 
-        if ($response->notFound()) {
-            return null;
+            if ($response->notFound()) {
+                continue;
+            }
+
+            $pronunciations = $this->extractPronunciations($this->parse($response->throw()->body()));
+
+            if ($pronunciations !== null) {
+                return $pronunciations;
+            }
         }
 
-        $xpath = $this->parse($response->throw()->body());
+        return null;
+    }
+
+    /**
+     * The entry slugs to try, in order: the plain slug, then the first homograph ("bank_1") that Oxford numbers entries with.
+     *
+     * @return list<string>
+     */
+    private function slugCandidates(string $word): array
+    {
+        $slug = Str::slug($word);
+
+        return array_values(array_unique(array_filter([$slug, $slug === '' ? null : $slug.'_1'])));
+    }
+
+    /**
+     * @return array<string, array{ipa: string|null, audio: string|null}>|null
+     */
+    private function extractPronunciations(DOMXPath $xpath): ?array
+    {
         $pronunciations = [];
 
         foreach (self::ACCENT_BLOCKS as $accent => $block) {
+            $blockQuery = "//div[contains(concat(' ', normalize-space(@class), ' '), ' {$block} ')][1]";
+
             $pronunciations[$accent] = [
-                'ipa' => $this->firstValue($xpath, "//div[contains(concat(' ', normalize-space(@class), ' '), ' {$block} ')][1]//span[@class='phon']"),
-                'audio' => $this->firstValue($xpath, "//div[contains(concat(' ', normalize-space(@class), ' '), ' {$block} ')][1]//div[@data-src-mp3]/@data-src-mp3"),
+                'ipa' => $this->firstValue($xpath, $blockQuery."//span[contains(concat(' ', normalize-space(@class), ' '), ' phon ')]"),
+                'audio' => $this->firstValue($xpath, $blockQuery.'//div[@data-src-mp3]/@data-src-mp3'),
             ];
         }
 
