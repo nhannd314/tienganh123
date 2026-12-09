@@ -78,7 +78,10 @@
                         </span>
                         <span class="flex min-w-0 flex-col">
                             <span @class(['type-label font-semibold', $rankTitle['color']])>{{ $rankTitle['title'] }}</span>
-                            <span class="truncate type-body-sm text-fg-muted">{{ $learner['name'] }}</span>
+                            <span class="flex min-w-0 items-baseline gap-2">
+                                <span class="truncate type-body-sm text-fg-muted">{{ $learner['name'] }}</span>
+                                <x-classroom-label :name="$learner['classroom'] ?? null" />
+                            </span>
                         </span>
                         <span class="flex items-center gap-1 type-label font-semibold text-fg-score">
                             <x-icon name="star" size="sm" class="text-accent-strong" />

@@ -22,7 +22,7 @@ class Leaderboard
     /**
      * The top learners, best first, from the cache.
      *
-     * @return list<array{userId: int, name: string, avatarUrl: string|null, points: int}>
+     * @return list<array{userId: int, name: string, classroom: string|null, avatarUrl: string|null, points: int}>
      */
     public function top(): array
     {
@@ -34,7 +34,7 @@ class Leaderboard
      * climbed (or came in), announce it (see LearnerAchieved::leaderboardRank). `$before` is the BXH as top() gave it before
      * the new score was saved: an expired cache read after saving would already hold that score, and hide the climb.
      *
-     * @param  list<array{userId: int, name: string, avatarUrl: string|null, points: int}>  $before
+     * @param  list<array{userId: int, name: string, classroom: string|null, avatarUrl: string|null, points: int}>  $before
      */
     public function refreshAfterScoreOf(User $user, array $before): void
     {
@@ -58,7 +58,7 @@ class Leaderboard
      * Top SIZE learners by the total of their best scores over all the published lessons, best first (ties go to whoever
      * has the lowest user id). A learner without any point is left out.
      *
-     * @return list<array{userId: int, name: string, avatarUrl: string|null, points: int}>
+     * @return list<array{userId: int, name: string, classroom: string|null, avatarUrl: string|null, points: int}>
      */
     private function compute(): array
     {
@@ -70,11 +70,12 @@ class Leaderboard
             ->orderByDesc('points')
             ->orderBy('user_id')
             ->limit(self::SIZE)
-            ->with('user')
+            ->with('user.classroom')
             ->get()
             ->map(fn (LessonScore $row): array => [
                 'userId' => (int) $row->user_id,
                 'name' => $row->user->name,
+                'classroom' => $row->user->classroom?->name,
                 'avatarUrl' => $row->user->avatar_url,
                 'points' => (int) $row->points,
             ])
@@ -84,7 +85,7 @@ class Leaderboard
     /**
      * The 1-based rank of the user in the BXH, or null when they are not in it.
      *
-     * @param  list<array{userId: int, name: string, avatarUrl: string|null, points: int}>  $top
+     * @param  list<array{userId: int, name: string, classroom: string|null, avatarUrl: string|null, points: int}>  $top
      */
     private function rankOf(User $user, array $top): ?int
     {

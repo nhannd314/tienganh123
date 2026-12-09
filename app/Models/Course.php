@@ -69,7 +69,7 @@ class Course extends Model
      * lowest user id). A learner's `progress` is the average review percent of all the lessons of the course, so a lesson
      * they have not started counts as 0. A learner without any point is left out.
      *
-     * @return Collection<int, array{name: string, points: int, progress: int}>
+     * @return Collection<int, array{name: string, classroom: string|null, points: int, progress: int}>
      */
     public function topLearners(int $limit = 10): Collection
     {
@@ -87,10 +87,11 @@ class Course extends Model
             ->orderByDesc('points')
             ->orderBy('user_id')
             ->limit($limit)
-            ->with('user')
+            ->with('user.classroom')
             ->get()
             ->map(fn (LessonScore $row): array => [
                 'name' => $row->user->name,
+                'classroom' => $row->user->classroom?->name,
                 'points' => (int) $row->points,
                 'progress' => (int) round($row->percent_sum / $lessonIds->count()),
             ]);

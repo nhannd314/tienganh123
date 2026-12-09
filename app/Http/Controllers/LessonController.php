@@ -60,7 +60,7 @@ class LessonController extends Controller
             'progress' => $request->user() ? $lesson->reviewProgress($request->user()) : null,
             'enrollCourse' => $course->needsEnrollmentBy($request->user()) ? $course : null,
             'topLearners' => $this->lessonTopLearners($lesson),
-            'shameLearners' => $this->lessonShameLearners($lesson, $request->user()),
+            'shameLearners' => $this->lessonShameLearners($lesson),
             'standing' => $request->user() ? $this->lessonStanding($lesson, $request->user()) : null,
         ]);
     }

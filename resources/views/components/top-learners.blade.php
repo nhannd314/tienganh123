@@ -1,4 +1,4 @@
-{{-- Top 10 card, titled by `title`; `shame` paints the ranks in red instead of the medal colours. `learners` is a ranked list of ['name' => ..., 'points' => ..., 'progress' => ...]. With `detailUrl`, a button leads to the full results. --}}
+{{-- Top 10 card, titled by `title`; `shame` paints the ranks in red instead of the medal colours. `learners` is a ranked list of ['name' => ..., 'points' => ..., 'progress' => ...], each with an optional 'classroom' name (a label next to the name). With `detailUrl`, a button leads to the full results. --}}
 @props([
     'title' => 'Top 10 học tốt nhất',
     'learners' => [],
@@ -28,7 +28,10 @@
                 ])>{{ $index + 1 }}</span>
 
                 <div class="flex min-w-0 flex-col gap-2">
-                    <span class="truncate type-label text-fg-strong">{{ $learner['name'] }}</span>
+                    <span class="flex min-w-0 items-baseline gap-2">
+                        <span class="truncate type-label text-fg-strong">{{ $learner['name'] }}</span>
+                        <x-classroom-label :name="$learner['classroom'] ?? null" />
+                    </span>
                     <div class="flex items-center gap-2">
                         <x-progress-bar :value="$learner['progress']" :tone="$shame ? 'danger' : 'success'" :label="$learner['name']" class="h-1.5! min-w-0 flex-1" />
                         <span class="flex-none type-caption text-fg-muted">{{ $learner['progress'] }}%</span>

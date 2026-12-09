@@ -25,23 +25,22 @@ abstract class Controller
     /**
      * Top 10 learners of a lesson by score, in the shape of the top learners card.
      *
-     * @return list<array{name: string, points: int, progress: int}>
+     * @return list<array{name: string, classroom: string|null, points: int, progress: int}>
      */
     protected function lessonTopLearners(Lesson $lesson): array
     {
         return $lesson->topScores()
-            ->map(fn ($score): array => ['name' => $score->user->name, 'points' => $score->score, 'progress' => $score->percent])
+            ->map(fn ($score): array => ['name' => $score->user->name, 'classroom' => $score->user->classroom?->name, 'points' => $score->score, 'progress' => $score->percent])
             ->all();
     }
 
     /**
-     * The shame board of the classroom of the user in a lesson (see Lesson::shameBoard), in the shape of the top learners
-     * card; empty for a guest.
+     * The shame board of a lesson (see Lesson::shameBoard), in the shape of the top learners card.
      *
-     * @return list<array{name: string, points: int, progress: int}>
+     * @return list<array{name: string, classroom: string, points: int, progress: int}>
      */
-    protected function lessonShameLearners(Lesson $lesson, ?User $user): array
+    protected function lessonShameLearners(Lesson $lesson): array
     {
-        return $user ? $lesson->shameBoard($user)->all() : [];
+        return $lesson->shameBoard()->all();
     }
 }

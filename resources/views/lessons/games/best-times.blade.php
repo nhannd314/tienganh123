@@ -23,7 +23,7 @@
         <span class="flex min-w-0 flex-col">
             <span class="type-body-sm text-fg-muted">Top {{ $index + 1 }}</span>
             <span @class(['truncate type-body', 'text-fg-strong', 'font-bold' => $time['isMine']])>
-                {{ $time['name'] }}@if ($time['isMine']) <span class="text-fg-muted">(bạn)</span>@endif
+                {{ $time['name'] }} <x-classroom-label :name="$time['classroom'] ?? null" class="ml-1 inline-block align-middle" />@if ($time['isMine']) <span class="text-fg-muted">(bạn)</span>@endif
             </span>
         </span>
 

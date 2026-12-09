@@ -6,7 +6,7 @@
     page), inside its card; the `afterProgress` slot goes below that card (the game card of the review). The data-* hooks are updated by resources/js/review.js. `score` is the best score of the user in the lesson
     and `rank` their place among the learners who scored, e.g. "3/12" (see Lesson::standingOf).
 
-    `shameLearners` is the shame board of the classroom of the user (see Lesson::shameBoard): shown only when it has someone.
+    `shameLearners` is the shame board of the lesson, open to everyone (see Lesson::shameBoard): shown only when it has someone.
 
     `enrollCourse` is the course to offer on top when the visitor has not enrolled in it yet (see Course::needsEnrollmentBy).
 --}}

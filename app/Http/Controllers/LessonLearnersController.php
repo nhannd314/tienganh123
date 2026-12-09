@@ -21,7 +21,7 @@ class LessonLearnersController extends Controller
         abort_unless($course->is_published && $lesson->is_published, 404);
 
         $scores = $lesson->scores()
-            ->with('user')
+            ->with('user.classroom')
             ->orderByDesc('score')
             ->orderBy('id')
             ->paginate(self::LEARNERS_PER_PAGE)
@@ -32,6 +32,7 @@ class LessonLearnersController extends Controller
 
             return [
                 'name' => $score->user->name,
+                'classroom' => $score->user->classroom?->name,
                 'percent' => $score->percent,
                 'points' => $score->score,
                 'correct' => $progress['correct'],

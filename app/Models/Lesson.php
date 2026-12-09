@@ -334,45 +334,42 @@ class Lesson extends Model
      */
     public function topScores(int $limit = 10): Collection
     {
-        return $this->scores()->with('user')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
+        return $this->scores()->with('user.classroom')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
     }
 
     /**
-     * The "shame board" of the classroom of the user: its learners whose progress in the lesson is under
-     * SHAME_BELOW_PERCENT, the furthest behind first (the reverse of topScores()). It is empty unless the user is in a
-     * classroom and at least SHAME_MIN_STUDIED_PERCENT of the learners of that classroom have started the lesson
-     * (they have a score in it), so a lesson most of the class has not opened yet shames nobody.
+     * The "shame board" of the lesson, open to everyone like the top 10: the learners of the classrooms that have started
+     * the lesson, whose progress in it is under SHAME_BELOW_PERCENT, the furthest behind first (the reverse of topScores()).
+     * A classroom counts only when at least SHAME_MIN_STUDIED_PERCENT of its learners have started the lesson (they have a
+     * score in it), so a lesson most of a class has not opened yet shames nobody in it.
      *
-     * @return Collection<int, array{name: string, points: int, progress: int}>
+     * @return Collection<int, array{name: string, classroom: string, points: int, progress: int}>
      */
-    public function shameBoard(User $user, int $limit = 10): Collection
+    public function shameBoard(int $limit = 10): Collection
     {
-        if ($user->classroom_id === null) {
-            return collect();
-        }
-
-        $classmates = User::query()
-            ->where('classroom_id', $user->classroom_id)
+        $learners = User::query()
+            ->with('classroom:id,name')
+            ->whereNotNull('classroom_id')
             ->where('role', '!=', UserRole::Admin)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'classroom_id']);
 
-        $scores = $this->scores()->whereIn('user_id', $classmates->modelKeys())->get()->keyBy('user_id');
+        $scores = $this->scores()->whereIn('user_id', $learners->modelKeys())->get()->keyBy('user_id');
 
-        if ($classmates->isEmpty() || $scores->count() * 100 < $classmates->count() * self::SHAME_MIN_STUDIED_PERCENT) {
-            return collect();
-        }
-
-        return $classmates
-            ->map(fn (User $classmate): array => [
-                'id' => $classmate->id,
-                'name' => $classmate->name,
-                'points' => $scores->get($classmate->id)?->score ?? 0,
-                'progress' => $scores->get($classmate->id)?->percent ?? 0,
+        return $learners
+            ->groupBy('classroom_id')
+            ->filter(fn (Collection $classroom): bool => $classroom->filter(fn (User $learner): bool => $scores->has($learner->id))->count() * 100 >= $classroom->count() * self::SHAME_MIN_STUDIED_PERCENT)
+            ->flatten()
+            ->map(fn (User $learner): array => [
+                'id' => $learner->id,
+                'name' => $learner->name,
+                'classroom' => $learner->classroom->name,
+                'points' => $scores->get($learner->id)?->score ?? 0,
+                'progress' => $scores->get($learner->id)?->percent ?? 0,
             ])
             ->filter(fn (array $learner): bool => $learner['progress'] < self::SHAME_BELOW_PERCENT)
             ->sortBy([['points', 'asc'], ['progress', 'asc'], ['id', 'desc']])
             ->take($limit)
-            ->map(fn (array $learner): array => Arr::only($learner, ['name', 'points', 'progress']))
+            ->map(fn (array $learner): array => Arr::only($learner, ['name', 'classroom', 'points', 'progress']))
             ->values();
     }
 
