@@ -58,18 +58,30 @@ class OxfordLearnersPronunciation
      */
     public function lookup(string $word): ?array
     {
+        $error = null;
+
         foreach ($this->slugCandidates($word) as $slug) {
-            $response = $this->client()->get(self::BASE_URL.'/definition/english/'.rawurlencode($slug));
+            $response = $this->client()->get(self::BASE_URL.'/definition/english/'.rawurlencode($slug), ['q' => $word]);
 
             if ($response->notFound()) {
                 continue;
             }
 
-            $pronunciations = $this->extractPronunciations($this->parse($response->throw()->body()));
+            if ($response->failed()) {
+                $error ??= $response->toException();
+
+                continue;
+            }
+
+            $pronunciations = $this->extractPronunciations($this->parse($response->body()));
 
             if ($pronunciations !== null) {
                 return $pronunciations;
             }
+        }
+
+        if ($error !== null) {
+            throw $error;
         }
 
         return null;
@@ -77,6 +89,7 @@ class OxfordLearnersPronunciation
 
     /**
      * The entry slugs to try, in order: the plain slug, then the first homograph ("bank_1") that Oxford numbers entries with.
+     * A homograph is reached by a redirect from the plain slug, which the firewall may turn away, so its numbered url is tried directly too.
      *
      * @return list<string>
      */
@@ -116,12 +129,23 @@ class OxfordLearnersPronunciation
         return $this->client()->get($url)->throw()->body();
     }
 
+    /**
+     * A client that looks like a browser opening a page of the site: the dictionary's firewall turns away requests that
+     * ask for HTML with the "Accept: application/json" header Laravel sends by default.
+     */
     private function client(): PendingRequest
     {
         return Http::withHeaders([
-            'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-            'Accept-Language' => 'en',
-        ])->timeout(self::TIMEOUT_SECONDS);
+            'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept-Language' => 'en-US,en;q=0.9',
+            'Referer' => self::BASE_URL.'/',
+            'Upgrade-Insecure-Requests' => '1',
+            'Sec-Fetch-Dest' => 'document',
+            'Sec-Fetch-Mode' => 'navigate',
+            'Sec-Fetch-Site' => 'same-origin',
+            'Sec-Fetch-User' => '?1',
+        ])->accept('text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8')
+            ->timeout(self::TIMEOUT_SECONDS);
     }
 
     private function parse(string $html): DOMXPath

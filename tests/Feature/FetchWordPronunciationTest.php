@@ -33,7 +33,7 @@ function fakeOxford(): void
     ]);
 
     Http::fake([
-        '*/definition/english/apple' => Http::response(oxfordEntry('/ˈæpl/', '/ˈæpəl/')),
+        '*/definition/english/apple?q=*' => Http::response(oxfordEntry('/ˈæpl/', '/ˈæpəl/')),
         '*/definition/english/*' => Http::response('Word not found', 404),
         '*.tts.speech.microsoft.com/*' => Http::response('azure-bytes'),
     ]);
@@ -105,12 +105,37 @@ describe('IPA job', function () {
 
     it('falls back to the numbered homograph entry when the plain slug is not found', function () {
         $word = Word::factory()->create(['word' => 'bank', 'slug' => 'bank', 'ipa_us' => null, 'ipa_uk' => null]);
-        Http::fake(['*/definition/english/bank_1' => Http::response(oxfordEntry('/bæŋk/', '/bæŋk/'))]);
+        Http::fake(['*/definition/english/bank_1?q=*' => Http::response(oxfordEntry('/bæŋk/', '/bæŋk/'))]);
         fakeOxford();
 
         FetchWordIpa::dispatchSync($word);
 
         expect($word->fresh())->ipa_us->toBe('/bæŋk/');
+    });
+
+    it('asks for the page like a browser: an HTML Accept header and the ?q= of the site links', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple']);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'oxfordlearnersdictionaries.com/definition/english/apple?q=apple')
+            && str_contains($request->header('Accept')[0], 'text/html')
+            && ! str_contains($request->header('Accept')[0], 'application/json')
+            && $request->hasHeader('Referer'));
+    });
+
+    it('tries the numbered entry directly when the plain slug is turned away by the firewall', function () {
+        $word = Word::factory()->create(['word' => 'matter', 'slug' => 'matter', 'ipa_us' => null, 'ipa_uk' => null]);
+        Http::fake([
+            '*/definition/english/matter_1*' => Http::response(oxfordEntry('/ˈmætə(r)/', '/ˈmætər/')),
+            '*/definition/english/matter*' => Http::response('blocked', 403),
+        ]);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+
+        expect($word->fresh())->ipa_uk->toBe('/ˈmætə(r)/')->ipa_us->toBe('/ˈmætər/');
     });
 
     it('fails the job so it is retried when the dictionary errors', function () {
