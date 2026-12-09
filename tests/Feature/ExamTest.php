@@ -112,22 +112,35 @@ describe('starting', function () {
             ->and(ExamAttempt::sole()->is($attempt))->toBeTrue();
     });
 
-    it('shows no achievement toasts and no challenges on the exam paper', function () {
+    it('shows no achievement toasts and no challenges on the exam pages', function () {
         $this->actingAs(User::factory()->create());
+        $exam = Exam::factory()->published()->create();
+        ExamQuestion::factory()->for(ExamGroup::factory()->for($exam), 'group')->create();
+        startExam($exam);
+
+        foreach (['exams.show', 'exams.take'] as $route) {
+            $this->get(route($route, $exam))
+                ->assertOk()
+                ->assertDontSee('data-learners-now', false)
+                ->assertDontSee('data-challenge-incoming', false)
+                ->assertDontSee('data-achievement-toasts', false);
+        }
+    });
+
+    it('hides the site header and footer on the exam paper only', function () {
         $exam = Exam::factory()->published()->create();
         ExamQuestion::factory()->for(ExamGroup::factory()->for($exam), 'group')->create();
         startExam($exam);
 
         $this->get(route('exams.take', $exam))
             ->assertOk()
-            ->assertDontSee('data-learners-now', false)
-            ->assertDontSee('data-challenge-incoming', false)
-            ->assertDontSee('data-achievement-toasts', false);
+            ->assertDontSee('<header', false)
+            ->assertDontSee('<footer', false);
 
         $this->get(route('exams.show', $exam))
             ->assertOk()
-            ->assertSee('data-learners-now', false)
-            ->assertSee('data-achievement-toasts', false);
+            ->assertSee('<header', false)
+            ->assertSee('<footer', false);
     });
 
     it('sends to the start page when no attempt was started', function () {

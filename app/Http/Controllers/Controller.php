@@ -33,4 +33,15 @@ abstract class Controller
             ->map(fn ($score): array => ['name' => $score->user->name, 'points' => $score->score, 'progress' => $score->percent])
             ->all();
     }
+
+    /**
+     * The shame board of the classroom of the user in a lesson (see Lesson::shameBoard), in the shape of the top learners
+     * card; empty for a guest.
+     *
+     * @return list<array{name: string, points: int, progress: int}>
+     */
+    protected function lessonShameLearners(Lesson $lesson, ?User $user): array
+    {
+        return $user ? $lesson->shameBoard($user)->all() : [];
+    }
 }

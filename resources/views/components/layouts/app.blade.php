@@ -9,6 +9,9 @@
     // A page that needs the learner's full attention (the exam paper): no achievement toasts, and no "Đang học bài" list,
     // so the learner is neither listed there nor challenged.
     'focusMode' => false,
+    // The site header and footer are on every page unless a page passes its own (a `header`/`footer` slot) or hides them
+    // (the exam paper, where nothing should lead the learner away).
+    'hideChrome' => false,
 ])
 
 @php
@@ -61,13 +64,25 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen">
-        {{ $header ?? '' }}
+        @unless ($hideChrome)
+            @isset($header)
+                {{ $header }}
+            @else
+                <x-site-header />
+            @endisset
+        @endunless
 
         <main class="mx-auto max-w-layout px-4 xl:px-10 {{ $mainClass }}">
             {{ $slot }}
         </main>
 
-        {{ $footer ?? '' }}
+        @unless ($hideChrome)
+            @isset($footer)
+                {{ $footer }}
+            @else
+                <x-site-footer />
+            @endisset
+        @endunless
 
         <x-leaderboard />
         @unless ($focusMode)

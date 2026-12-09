@@ -15,6 +15,13 @@ function memberAccount(array $attributes = []): User
     return User::factory()->create(['email' => 'nhan@example.com', 'password' => 'matkhau123', ...$attributes]);
 }
 
+it('shows the site header and footer on a page that passes none of its own', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('<header', false)
+        ->assertSee('<footer', false);
+});
+
 it('shows the login page with its fields and the sign-up link', function () {
     $this->get(route('login'))
         ->assertOk()

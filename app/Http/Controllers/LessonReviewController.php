@@ -149,6 +149,7 @@ class LessonReviewController extends Controller
             'enrollCourse' => $course->needsEnrollmentBy(auth()->user()) ? $course : null,
             'canSave' => auth()->check(),
             'topLearners' => $this->lessonTopLearners($lesson),
+            'shameLearners' => $this->lessonShameLearners($lesson, auth()->user()),
             'standing' => auth()->user() ? $this->lessonStanding($lesson, auth()->user()) : null,
             'questions' => match ($step) {
                 1 => app(WordChoiceQuestions::class)->meaning($lesson->reviewWords()),

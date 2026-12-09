@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use App\Models\Concerns\HasSlug;
 use App\Services\AdvancedReviewContent;
 use App\Services\LessonScoreCalculator;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -47,6 +49,14 @@ class Lesson extends Model
      * The review progress, in percent, a user needs to play the games of the lesson (see EnsureLessonGamesUnlocked).
      */
     public const GAMES_UNLOCK_PERCENT = 80;
+
+    /**
+     * The shame board (see shameBoard) shows once this share of a classroom, in percent, has started the lesson, and lists
+     * the learners whose progress is under SHAME_BELOW_PERCENT.
+     */
+    public const SHAME_MIN_STUDIED_PERCENT = 50;
+
+    public const SHAME_BELOW_PERCENT = 30;
 
     /**
      * The review parts in which words are read aloud and scored out of 10.
@@ -325,6 +335,45 @@ class Lesson extends Model
     public function topScores(int $limit = 10): Collection
     {
         return $this->scores()->with('user')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
+    }
+
+    /**
+     * The "shame board" of the classroom of the user: its learners whose progress in the lesson is under
+     * SHAME_BELOW_PERCENT, the furthest behind first (the reverse of topScores()). It is empty unless the user is in a
+     * classroom and at least SHAME_MIN_STUDIED_PERCENT of the learners of that classroom have started the lesson
+     * (they have a score in it), so a lesson most of the class has not opened yet shames nobody.
+     *
+     * @return Collection<int, array{name: string, points: int, progress: int}>
+     */
+    public function shameBoard(User $user, int $limit = 10): Collection
+    {
+        if ($user->classroom_id === null) {
+            return collect();
+        }
+
+        $classmates = User::query()
+            ->where('classroom_id', $user->classroom_id)
+            ->where('role', '!=', UserRole::Admin)
+            ->get(['id', 'name']);
+
+        $scores = $this->scores()->whereIn('user_id', $classmates->modelKeys())->get()->keyBy('user_id');
+
+        if ($classmates->isEmpty() || $scores->count() * 100 < $classmates->count() * self::SHAME_MIN_STUDIED_PERCENT) {
+            return collect();
+        }
+
+        return $classmates
+            ->map(fn (User $classmate): array => [
+                'id' => $classmate->id,
+                'name' => $classmate->name,
+                'points' => $scores->get($classmate->id)?->score ?? 0,
+                'progress' => $scores->get($classmate->id)?->percent ?? 0,
+            ])
+            ->filter(fn (array $learner): bool => $learner['progress'] < self::SHAME_BELOW_PERCENT)
+            ->sortBy([['points', 'asc'], ['progress', 'asc'], ['id', 'desc']])
+            ->take($limit)
+            ->map(fn (array $learner): array => Arr::only($learner, ['name', 'points', 'progress']))
+            ->values();
     }
 
     /**

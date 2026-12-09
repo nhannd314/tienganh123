@@ -2,7 +2,7 @@
     $formatPoints = fn (float $points): string => rtrim(rtrim(number_format($points, 2, ',', '.'), '0'), ',');
 @endphp
 
-<x-layouts.app :title="'Kết quả '.$exam->title" noindex main-class="flex flex-col gap-6 pt-6 pb-10">
+<x-layouts.app :title="'Kết quả '.$exam->title" noindex focus-mode main-class="flex flex-col gap-6 pt-6 pb-10">
     <x-slot:header>
         <x-site-header active="courses" />
     </x-slot:header>

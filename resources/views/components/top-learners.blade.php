@@ -1,16 +1,19 @@
-{{-- Top 10 card, titled by `title`. `learners` is a ranked list of ['name' => ..., 'points' => ..., 'progress' => ...]. With `detailUrl`, a button leads to the full results. --}}
+{{-- Top 10 card, titled by `title`; `shame` paints the ranks in red instead of the medal colours. `learners` is a ranked list of ['name' => ..., 'points' => ..., 'progress' => ...]. With `detailUrl`, a button leads to the full results. --}}
 @props([
     'title' => 'Top 10 học tốt nhất',
     'learners' => [],
     'detailUrl' => null,
+    'shame' => false,
 ])
 
 @php
-    $rankStyles = [
-        'border-accent-border bg-accent-bg text-accent-text',
-        'border-primary-border bg-primary-bg text-primary-text',
-        'border-secondary-border bg-secondary-bg text-secondary-text',
-    ];
+    $rankStyles = $shame
+        ? array_fill(0, 3, 'border-danger-border bg-danger-bg text-danger-text')
+        : [
+            'border-accent-border bg-accent-bg text-accent-text',
+            'border-primary-border bg-primary-bg text-primary-text',
+            'border-secondary-border bg-secondary-bg text-secondary-text',
+        ];
 @endphp
 
 <div {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card']) }}>
@@ -27,7 +30,7 @@
                 <div class="flex min-w-0 flex-col gap-2">
                     <span class="truncate type-label text-fg-strong">{{ $learner['name'] }}</span>
                     <div class="flex items-center gap-2">
-                        <x-progress-bar :value="$learner['progress']" tone="success" :label="$learner['name']" class="h-1.5! min-w-0 flex-1" />
+                        <x-progress-bar :value="$learner['progress']" :tone="$shame ? 'danger' : 'success'" :label="$learner['name']" class="h-1.5! min-w-0 flex-1" />
                         <span class="flex-none type-caption text-fg-muted">{{ $learner['progress'] }}%</span>
                     </div>
                 </div>

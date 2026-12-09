@@ -78,6 +78,16 @@ it('shows part 1 with the lesson words as questions and the restart button hidde
         ->and(reviewQuestions($response->getContent()))->toHaveCount(5);
 });
 
+it('shows no achievement toasts and no challenges on the review page', function () {
+    $lesson = reviewLesson(3);
+
+    $this->get(reviewUrl($lesson))
+        ->assertOk()
+        ->assertDontSee('data-learners-now', false)
+        ->assertDontSee('data-challenge-incoming', false)
+        ->assertDontSee('data-achievement-toasts', false);
+});
+
 it('shows the game card right under the learning progress in the sidebar', function () {
     signIn();
 

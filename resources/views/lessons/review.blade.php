@@ -2,7 +2,7 @@
     $firstQuestion = $questions[0] ?? null;
 @endphp
 
-<x-layouts.app :title="'Ôn tập '.$lesson->title" main-class="flex flex-col gap-6 pt-6 pb-10">
+<x-layouts.app :title="'Ôn tập '.$lesson->title" focus-mode main-class="flex flex-col gap-6 pt-6 pb-10">
     <x-slot:header>
         <x-site-header active="courses" />
     </x-slot:header>
@@ -36,7 +36,7 @@
             class="flex-[999_1_600px]"
         />
 
-        <x-lesson-sidebar :enroll-course="$enrollCourse" :progress="$progress" :top-learners="$topLearners" :learners-url="route('lessons.learners', [$course, $unit, $lesson])" :score="$standing['score'] ?? 0" :rank="$standing['rank'] ?? '—'" class="flex-[1_1_340px] gap-5">
+        <x-lesson-sidebar :enroll-course="$enrollCourse" :progress="$progress" :top-learners="$topLearners" :shame-learners="$shameLearners" :learners-url="route('lessons.learners', [$course, $unit, $lesson])" :score="$standing['score'] ?? 0" :rank="$standing['rank'] ?? '—'" class="flex-[1_1_340px] gap-5">
             <x-slot:after-progress>
                 @if ($advancedUrl)
                     <x-advanced-review-promo :href="$advancedUrl" />

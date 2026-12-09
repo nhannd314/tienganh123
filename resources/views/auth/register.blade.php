@@ -1,4 +1,4 @@
-<x-layouts.app title="Đăng ký" noindex main-class="flex min-h-screen flex-col items-center justify-center py-10">
+<x-layouts.app title="Đăng ký" noindex main-class="flex min-h-[70vh] flex-col items-center justify-center py-10">
     <div class="flex w-full max-w-110 flex-col gap-6">
         <a href="{{ route('home') }}" aria-label="TiếngAnhPro — Trang chủ" class="self-center no-underline hover:no-underline"><x-logo :size="64" domain /></a>
 
