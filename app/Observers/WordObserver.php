@@ -5,15 +5,26 @@ namespace App\Observers;
 use App\Jobs\FetchWordPronunciation;
 use App\Models\Word;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class WordObserver implements ShouldHandleEventsAfterCommit
 {
+    private const SLOT_CACHE_KEY = 'fetch-word-pronunciation:next-slot';
+
     /**
-     * Fetch the IPA and audio a new word is missing.
+     * Range of seconds, picked at random, between two fetches, so the dictionary is not flooded when many words are created at once.
+     */
+    private const MIN_SECONDS_BETWEEN_FETCHES = 2;
+
+    private const MAX_SECONDS_BETWEEN_FETCHES = 5;
+
+    /**
+     * Fetch the IPA and audio a new word is missing, a random 2-5 seconds after the previous queued word.
      */
     public function created(Word $word): void
     {
-        FetchWordPronunciation::dispatch($word);
+        FetchWordPronunciation::dispatch($word)->delay($this->nextFetchTime());
     }
 
     /**
@@ -24,5 +35,21 @@ class WordObserver implements ShouldHandleEventsAfterCommit
         if ($word->wasChanged('word')) {
             FetchWordPronunciation::dispatch($word, overwrite: true);
         }
+    }
+
+    /**
+     * Reserve the next free time slot, 2-5 seconds after the previous reserved one.
+     */
+    private function nextFetchTime(): Carbon
+    {
+        $timestamp = Cache::lock(self::SLOT_CACHE_KEY.':lock', 5)->block(5, function (): int {
+            $slot = max(now()->getTimestamp(), (int) Cache::get(self::SLOT_CACHE_KEY, 0));
+
+            Cache::put(self::SLOT_CACHE_KEY, $slot + random_int(self::MIN_SECONDS_BETWEEN_FETCHES, self::MAX_SECONDS_BETWEEN_FETCHES), 3600);
+
+            return $slot;
+        });
+
+        return Carbon::createFromTimestamp($timestamp);
     }
 }

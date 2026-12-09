@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Word;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +45,17 @@ describe('observer', function () {
         $word = Word::factory()->create();
 
         Queue::assertPushed(FetchWordPronunciation::class, fn ($job) => $job->word->is($word) && ! $job->overwrite);
+    });
+
+    it('spaces the fetches of words created together', function () {
+        Queue::fake();
+        Cache::flush();
+
+        Word::factory()->count(3)->create();
+
+        $delays = Queue::pushed(FetchWordPronunciation::class)->map(fn ($job) => $job->delay->getTimestamp())->values();
+
+        expect($delays[1] - $delays[0])->toBeBetween(2, 5)->and($delays[2] - $delays[1])->toBeBetween(2, 5);
     });
 
     it('queues an overwriting fetch only when the word itself changes', function () {
