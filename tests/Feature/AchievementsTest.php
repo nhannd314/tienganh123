@@ -1,7 +1,8 @@
 <?php
 
 use App\Events\LearnerAchieved;
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonReview;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Queue;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Queue::fake([FetchWordPronunciation::class]);
+    Queue::fake([FetchWordIpa::class, GenerateWordAudio::class]);
     Event::fake([LearnerAchieved::class]);
 });
 

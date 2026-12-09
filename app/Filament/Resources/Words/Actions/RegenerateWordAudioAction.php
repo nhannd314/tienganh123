@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Words\Actions;
 
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Word;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -28,7 +28,7 @@ class RegenerateWordAudioAction extends Action
             ->requiresConfirmation()
             ->modalDescription('The US and UK audio of this word will be generated again and replace the current files.')
             ->action(function (Word $record): void {
-                FetchWordPronunciation::dispatch($record, overwrite: true, audioOnly: true);
+                GenerateWordAudio::dispatch($record, overwrite: true);
 
                 Notification::make()
                     ->title('Audio regeneration queued')

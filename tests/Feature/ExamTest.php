@@ -1,7 +1,8 @@
 <?php
 
 use App\Enums\ExamGroupType;
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\ExamGroup;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => Queue::fake([FetchWordPronunciation::class]));
+beforeEach(fn () => Queue::fake([FetchWordIpa::class, GenerateWordAudio::class]));
 
 /**
  * Start the exam as a student, so the attempt is kept in the session.

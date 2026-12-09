@@ -2,7 +2,8 @@
 
 namespace App\Observers;
 
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Word;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Carbon;
@@ -17,14 +18,15 @@ class WordObserver implements ShouldHandleEventsAfterCommit
      */
     private const MIN_SECONDS_BETWEEN_FETCHES = 2;
 
-    private const MAX_SECONDS_BETWEEN_FETCHES = 5;
+    private const MAX_SECONDS_BETWEEN_FETCHES = 10;
 
     /**
-     * Fetch the IPA and audio a new word is missing, a random 2-5 seconds after the previous queued word.
+     * Queue the IPA and the audio jobs of a new word; the IPA one waits a random 2-10 seconds after the previous queued word, as it asks the dictionary.
      */
     public function created(Word $word): void
     {
-        FetchWordPronunciation::dispatch($word)->delay($this->nextFetchTime());
+        FetchWordIpa::dispatch($word)->delay($this->nextFetchTime());
+        GenerateWordAudio::dispatch($word);
     }
 
     /**
@@ -33,12 +35,13 @@ class WordObserver implements ShouldHandleEventsAfterCommit
     public function updated(Word $word): void
     {
         if ($word->wasChanged('word')) {
-            FetchWordPronunciation::dispatch($word, overwrite: true);
+            FetchWordIpa::dispatch($word, overwrite: true);
+            GenerateWordAudio::dispatch($word, overwrite: true);
         }
     }
 
     /**
-     * Reserve the next free time slot, 2-5 seconds after the previous reserved one.
+     * Reserve the next free time slot, 2-10 seconds after the previous reserved one.
      */
     private function nextFetchTime(): Carbon
     {

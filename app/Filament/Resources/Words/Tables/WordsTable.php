@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Words\Tables;
 
 use App\Filament\Resources\Words\Actions\RegenerateWordAudioAction;
+use App\Filament\Resources\Words\Actions\RegenerateWordIpaAction;
 use App\Models\Word;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -48,6 +49,7 @@ class WordsTable
                 //
             ])
             ->recordActions([
+                RegenerateWordIpaAction::make()->iconButton(),
                 RegenerateWordAudioAction::make()->iconButton(),
                 EditAction::make(),
             ])

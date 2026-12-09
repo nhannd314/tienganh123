@@ -1,6 +1,7 @@
 <?php
 
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonReview;
@@ -19,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => Queue::fake([FetchWordPronunciation::class]));
+beforeEach(fn () => Queue::fake([FetchWordIpa::class, GenerateWordAudio::class]));
 
 function reviewLesson(int $wordCount = 5): Lesson
 {

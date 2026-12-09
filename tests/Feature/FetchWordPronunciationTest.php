@@ -1,7 +1,8 @@
 <?php
 
 use App\Filament\Resources\Words\Pages\EditWord;
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
+use App\Jobs\GenerateWordAudio;
 use App\Models\User;
 use App\Models\Word;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,26 +40,27 @@ function fakeOxford(): void
 }
 
 describe('observer', function () {
-    it('queues the fetch when a word is created', function () {
+    it('queues the IPA and the audio jobs when a word is created', function () {
         Queue::fake();
 
         $word = Word::factory()->create();
 
-        Queue::assertPushed(FetchWordPronunciation::class, fn ($job) => $job->word->is($word) && ! $job->overwrite);
+        Queue::assertPushed(FetchWordIpa::class, fn ($job) => $job->word->is($word) && ! $job->overwrite);
+        Queue::assertPushed(GenerateWordAudio::class, fn ($job) => $job->word->is($word) && ! $job->overwrite);
     });
 
-    it('spaces the fetches of words created together', function () {
+    it('spaces the IPA lookups of words created together by 2 to 10 whole seconds', function () {
         Queue::fake();
         Cache::flush();
 
         Word::factory()->count(3)->create();
 
-        $delays = Queue::pushed(FetchWordPronunciation::class)->map(fn ($job) => $job->delay->getTimestamp())->values();
+        $delays = Queue::pushed(FetchWordIpa::class)->map(fn ($job) => $job->delay->getTimestamp())->values();
 
-        expect($delays[1] - $delays[0])->toBeBetween(2, 5)->and($delays[2] - $delays[1])->toBeBetween(2, 5);
+        expect($delays[1] - $delays[0])->toBeBetween(2, 10)->and($delays[2] - $delays[1])->toBeBetween(2, 10);
     });
 
-    it('queues an overwriting fetch only when the word itself changes', function () {
+    it('queues overwriting jobs only when the word itself changes', function () {
         $word = Word::factory()->create(['word' => 'apple']);
         Queue::fake();
 
@@ -66,24 +68,84 @@ describe('observer', function () {
         Queue::assertNothingPushed();
 
         $word->update(['word' => 'apples']);
-        Queue::assertPushed(FetchWordPronunciation::class, fn ($job) => $job->overwrite);
+        Queue::assertPushed(FetchWordIpa::class, fn ($job) => $job->overwrite);
+        Queue::assertPushed(GenerateWordAudio::class, fn ($job) => $job->overwrite);
     });
 });
 
-describe('job', function () {
+describe('IPA job', function () {
+    it('fills the IPA from the dictionary', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => null, 'ipa_uk' => null]);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+
+        expect($word->fresh())->ipa_us->toBe('/ˈæpəl/')->ipa_uk->toBe('/ˈæpl/');
+    });
+
+    it('keeps the IPA already there unless told to overwrite', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => '/a/', 'ipa_uk' => '/b/']);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+        expect($word->fresh()->ipa_us)->toBe('/a/');
+
+        FetchWordIpa::dispatchSync($word, overwrite: true);
+        expect($word->fresh()->ipa_us)->toBe('/ˈæpəl/');
+    });
+
+    it('leaves the IPA empty when the dictionary has no entry for the word', function () {
+        $word = Word::factory()->create(['word' => 'zzzqqx', 'slug' => 'zzzqqx', 'ipa_us' => null]);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+
+        expect($word->fresh()->ipa_us)->toBeNull();
+    });
+
+    it('falls back to the numbered homograph entry when the plain slug is not found', function () {
+        $word = Word::factory()->create(['word' => 'bank', 'slug' => 'bank', 'ipa_us' => null, 'ipa_uk' => null]);
+        Http::fake(['*/definition/english/bank_1' => Http::response(oxfordEntry('/bæŋk/', '/bæŋk/'))]);
+        fakeOxford();
+
+        FetchWordIpa::dispatchSync($word);
+
+        expect($word->fresh())->ipa_us->toBe('/bæŋk/');
+    });
+
+    it('fails the job so it is retried when the dictionary errors', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => null]);
+        Http::fake(['*/definition/english/*' => Http::response('blocked', 403)]);
+        fakeOxford();
+
+        expect(fn () => FetchWordIpa::dispatchSync($word))->toThrow(RequestException::class);
+        expect($word->fresh()->ipa_us)->toBeNull();
+    });
+
+    it('does nothing when the lookup is disabled', function () {
+        $word = Word::factory()->create();
+        config(['services.oxford_learners.enabled' => false]);
+        Http::fake();
+
+        FetchWordIpa::dispatchSync($word);
+
+        Http::assertNothingSent();
+    });
+});
+
+describe('audio job', function () {
     beforeEach(function () {
         Storage::fake('public');
     });
 
-    it('fills the IPA from the dictionary and reads the word with Azure in both accents, with an adult voice', function () {
-        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => null, 'ipa_uk' => null]);
+    it('reads the word with Azure in both accents, with an adult voice', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple']);
         fakeOxford();
 
-        FetchWordPronunciation::dispatchSync($word);
+        GenerateWordAudio::dispatchSync($word);
 
         expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('azure-bytes')
-            ->and(Storage::disk('public')->get('audio/uk/apple.mp3'))->toBe('azure-bytes')
-            ->and($word->fresh())->ipa_us->toBe('/ˈæpəl/')->ipa_uk->toBe('/ˈæpl/');
+            ->and(Storage::disk('public')->get('audio/uk/apple.mp3'))->toBe('azure-bytes');
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'tts.speech')
             && preg_match('/<voice name="en-US-(Jenny|Guy|Aria|Davis|Jane|Jason|Sara|Tony)Neural">/', $request->body()) === 1
@@ -93,59 +155,25 @@ describe('job', function () {
             && str_contains($request->body(), 'xml:lang="en-GB"'));
     });
 
-    it('keeps the audio and IPA already there unless told to overwrite', function () {
-        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => '/a/', 'ipa_uk' => '/b/']);
+    it('keeps the audio already there unless told to overwrite', function () {
+        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple']);
         Storage::disk('public')->put('audio/us/apple.mp3', 'old');
         Storage::disk('public')->put('audio/uk/apple.mp3', 'old');
         fakeOxford();
 
-        FetchWordPronunciation::dispatchSync($word);
+        GenerateWordAudio::dispatchSync($word);
+        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('old');
 
-        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('old')
-            ->and($word->fresh()->ipa_us)->toBe('/a/');
-
-        FetchWordPronunciation::dispatchSync($word, overwrite: true);
-
-        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('azure-bytes')
-            ->and($word->fresh()->ipa_us)->toBe('/ˈæpəl/');
+        GenerateWordAudio::dispatchSync($word, overwrite: true);
+        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('azure-bytes');
     });
 
-    it('still reads the word when the dictionary has no entry for it', function () {
-        $word = Word::factory()->create(['word' => 'zzzqqx', 'slug' => 'zzzqqx', 'ipa_us' => null]);
-        fakeOxford();
-
-        FetchWordPronunciation::dispatchSync($word);
-
-        expect(Storage::disk('public')->get('audio/us/zzzqqx.mp3'))->toBe('azure-bytes')
-            ->and($word->fresh()->ipa_us)->toBeNull();
-    });
-
-    it('falls back to the numbered homograph entry when the plain slug is not found', function () {
-        $word = Word::factory()->create(['word' => 'bank', 'slug' => 'bank', 'ipa_us' => null, 'ipa_uk' => null]);
-        Http::fake(['*/definition/english/bank_1' => Http::response(oxfordEntry('/bæŋk/', '/bæŋk/'))]);
-        fakeOxford();
-
-        FetchWordPronunciation::dispatchSync($word);
-
-        expect($word->fresh())->ipa_us->toBe('/bæŋk/');
-    });
-
-    it('still makes the audio when the dictionary errors, then fails the job so it is retried', function () {
-        $word = Word::factory()->create(['word' => 'apple', 'slug' => 'apple', 'ipa_us' => null]);
-        Http::fake(['*/definition/english/*' => Http::response('blocked', 403)]);
-        fakeOxford();
-
-        expect(fn () => FetchWordPronunciation::dispatchSync($word))->toThrow(RequestException::class);
-        expect(Storage::disk('public')->get('audio/us/apple.mp3'))->toBe('azure-bytes')
-            ->and($word->fresh()->ipa_us)->toBeNull();
-    });
-
-    it('skips the IPA when the lookup is disabled and the audio when Azure is not configured', function () {
+    it('does nothing when Azure is not configured', function () {
         $word = Word::factory()->create();
-        config(['services.oxford_learners.enabled' => false, 'services.azure_speech.key' => null]);
+        config(['services.azure_speech.key' => null]);
         Http::fake();
 
-        FetchWordPronunciation::dispatchSync($word);
+        GenerateWordAudio::dispatchSync($word);
 
         Http::assertNothingSent();
     });
@@ -155,7 +183,7 @@ describe('job', function () {
         Http::fake(['*.tts.speech.microsoft.com/*' => Http::response('', 500)]);
         fakeOxford();
 
-        expect(fn () => FetchWordPronunciation::dispatchSync($word))->toThrow(RuntimeException::class);
+        expect(fn () => GenerateWordAudio::dispatchSync($word))->toThrow(RuntimeException::class);
     });
 });
 
@@ -177,13 +205,27 @@ it('picks the US or the UK pronunciation at random among the saved files', funct
 });
 
 it('regenerates the audio from the word page without touching the IPA', function () {
-    Queue::fake();
     $word = Word::factory()->create(['ipa_us' => '/x/']);
+    Queue::fake();
 
     $this->actingAs(User::factory()->create());
 
     Livewire::test(EditWord::class, ['record' => $word->getKey()])
         ->callAction('regenerateAudio');
 
-    Queue::assertPushed(FetchWordPronunciation::class, fn (FetchWordPronunciation $job): bool => $job->word->is($word) && $job->overwrite && $job->audioOnly);
+    Queue::assertPushed(GenerateWordAudio::class, fn (GenerateWordAudio $job): bool => $job->word->is($word) && $job->overwrite);
+    Queue::assertNotPushed(FetchWordIpa::class);
+});
+
+it('regenerates the IPA from the word page without touching the audio', function () {
+    $word = Word::factory()->create(['ipa_us' => '/x/']);
+    Queue::fake();
+
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(EditWord::class, ['record' => $word->getKey()])
+        ->callAction('regenerateIpa');
+
+    Queue::assertPushed(FetchWordIpa::class, fn (FetchWordIpa $job): bool => $job->word->is($word) && $job->overwrite);
+    Queue::assertNotPushed(GenerateWordAudio::class);
 });

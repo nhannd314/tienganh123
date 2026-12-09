@@ -5,8 +5,9 @@ use App\Enums\ExamQuestionType;
 use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\RelationManagers\AttemptsRelationManager;
-use App\Jobs\FetchWordPronunciation;
+use App\Jobs\FetchWordIpa;
 use App\Jobs\GenerateSentenceAudio;
+use App\Jobs\GenerateWordAudio;
 use App\Models\Course;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
@@ -23,7 +24,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Queue::fake([FetchWordPronunciation::class]);
+    Queue::fake([FetchWordIpa::class, GenerateWordAudio::class]);
     $this->actingAs(User::factory()->create());
 });
 
