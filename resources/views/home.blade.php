@@ -29,7 +29,7 @@
         {{-- Hero --}}
         <section class="flex flex-col items-center gap-12 px-[clamp(0px,4vw,48px)] py-[clamp(24px,6vw,64px)] text-center">
             <div class="flex w-full flex-col items-center gap-6">
-                <h1 class="w-full text-[clamp(36px,calc(4vw+12px),55px)] leading-tight font-bold tracking-tight text-balance text-fg-strong">
+                <h1 class="w-full text-[clamp(22px,7vw,55px)] leading-tight font-bold tracking-tight text-balance text-fg-strong">
                     Học tiếng Anh<br><span class="text-primary">bằng tất cả niềm vui</span>
                 </h1>
                 <p class="max-w-180 type-body-lg text-pretty text-fg-body">
@@ -38,7 +38,7 @@
             </div>
 
             @if ($flashcards->isNotEmpty())
-                <div class="grid w-full max-w-300 grid-cols-[repeat(auto-fit,minmax(min(100%,130px),1fr))] gap-5">
+                <div class="grid w-full max-w-300 grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-5">
                     @foreach ($flashcards as $flashcard)
                         @php $text = $flashcard->display_title; @endphp
                         <button
@@ -48,7 +48,7 @@
                             data-lang="en-US"
                             @if ($flashcard->audio_url) data-src="{{ $flashcard->audio_url }}" @endif
                             aria-label="Nghe phát âm {{ $text }}"
-                            class="flex aspect-square min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border p-2 transition-interactive hover:brightness-95 {{ $tileTones[$loop->index % count($tileTones)] }}"
+                            class="flex aspect-square min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border p-2 transition-interactive hover:brightness-95 {{ $tileTones[$loop->index % count($tileTones)] }} {{ $loop->index === 4 ? 'max-lg:hidden' : '' }}"
                         >
                             <img data-flashcard-image src="{{ $flashcard->image_url ?? $flashcard->word?->image_url }}" alt="" class="min-h-0 w-full flex-1 object-contain">
                             <span lang="en" class="type-label-lg text-fg-strong">{{ $text }}</span>
