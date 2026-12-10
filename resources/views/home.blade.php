@@ -35,15 +35,10 @@
                 <p class="max-w-180 type-body-lg text-pretty text-fg-body">
                     Tạo hứng thú, giúp trẻ nhớ bài tốt hơn thông qua các hình ảnh, video sinh động, các dạng bài tập và trò chơi phong phú.
                 </p>
-                <div class="flex w-full flex-col justify-center gap-4 sm:flex-row sm:flex-wrap">
-                    <x-button href="#" size="lg" icon-left="book-a" class="w-full sm:w-auto">Học từ vựng</x-button>
-                    <x-button href="#" variant="secondary" size="lg" icon-left="pencil-line" class="w-full sm:w-auto">Thực hành nhiều</x-button>
-                    <x-button href="#" variant="accent" size="lg" icon-left="gamepad-2" class="w-full sm:w-auto">Chơi và ghi nhớ</x-button>
-                </div>
             </div>
 
             @if ($flashcards->isNotEmpty())
-                <div class="grid w-full max-w-220 grid-cols-[repeat(auto-fit,minmax(min(100%,130px),1fr))] gap-5">
+                <div class="grid w-full max-w-300 grid-cols-[repeat(auto-fit,minmax(min(100%,130px),1fr))] gap-5">
                     @foreach ($flashcards as $flashcard)
                         @php $text = $flashcard->display_title; @endphp
                         <button
@@ -53,14 +48,21 @@
                             data-lang="en-US"
                             @if ($flashcard->audio_url) data-src="{{ $flashcard->audio_url }}" @endif
                             aria-label="Nghe phát âm {{ $text }}"
-                            class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border px-2 py-2 transition-interactive hover:brightness-95 {{ $tileTones[$loop->index % count($tileTones)] }}"
+                            class="flex aspect-square min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border p-2 transition-interactive hover:brightness-95 {{ $tileTones[$loop->index % count($tileTones)] }}"
                         >
-                            <img data-flashcard-image src="{{ $flashcard->image_url ?? $flashcard->word?->image_url }}" alt="" class="aspect-square w-full max-w-28 object-contain">
+                            <img data-flashcard-image src="{{ $flashcard->image_url ?? $flashcard->word?->image_url }}" alt="" class="min-h-0 w-full flex-1 object-contain">
                             <span lang="en" class="type-label-lg text-fg-strong">{{ $text }}</span>
                         </button>
                     @endforeach
                 </div>
             @endif
+
+            <div class="flex w-full flex-col justify-center gap-4 sm:flex-row">
+                <x-button :href="route('pages.show', 'huong-dan-hoc')" size="lg" icon-left="book-open" class="w-full sm:w-auto">Hướng dẫn học</x-button>
+                @guest
+                    <x-button :href="route('login')" variant="secondary" size="lg" icon-left="user" class="w-full sm:w-auto">Đăng nhập</x-button>
+                @endguest
+            </div>
         </section>
 
         {{-- Why choose us --}}

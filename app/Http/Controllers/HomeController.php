@@ -12,7 +12,7 @@ class HomeController extends Controller
 {
     private const LATEST_COURSES = 20;
 
-    private const FLASHCARD_TILES = 4;
+    private const FLASHCARD_TILES = 5;
 
     /**
      * Show the home page with the published courses, by sort order then from the newest.

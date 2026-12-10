@@ -60,6 +60,20 @@ class Leaderboard
     }
 
     /**
+     * How many learners have points, so are ranked (see standingOf).
+     */
+    public function rankedCount(): int
+    {
+        $ranked = LessonScore::query()
+            ->onPublishedLessons()
+            ->select('user_id')
+            ->groupBy('user_id')
+            ->havingRaw('sum(score) > 0');
+
+        return DB::query()->fromSub($ranked, 'ranked')->count();
+    }
+
+    /**
      * Work the BXH out again after the user beat their best score: when it changed, put it in the cache, and when the user
      * climbed (or came in), announce it (see LearnerAchieved::leaderboardRank). `$before` is the BXH as top() gave it before
      * the new score was saved: an expired cache read after saving would already hold that score, and hide the climb.

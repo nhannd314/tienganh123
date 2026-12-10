@@ -68,7 +68,7 @@
                         ['icon' => 'book-check', 'label' => 'Bài học đã hoàn thành', 'value' => $stats['lessons'], 'tone' => 'primary'],
                         ['icon' => 'book-a', 'label' => 'Từ vựng đã học', 'value' => $stats['words'], 'tone' => 'secondary'],
                         ['icon' => 'star', 'label' => 'Tổng điểm', 'value' => $stats['score'], 'tone' => 'accent'],
-                        ['icon' => 'trophy', 'label' => 'Thứ hạng', 'value' => $stats['rank'], 'tone' => 'success'],
+                        ['icon' => 'trophy', 'label' => 'Thứ hạng', 'value' => $stats['rank'], 'total' => $stats['ranked'], 'tone' => 'success'],
                     ] as $stat)
                         <x-card padding="none" class="flex flex-col gap-3 p-5">
                             <span @class([
@@ -80,7 +80,7 @@
                             ])>
                                 <x-icon :name="$stat['icon']" size="lg" />
                             </span>
-                            <b class="text-4xl leading-tight font-semibold text-fg-strong tabular-nums">{{ $stat['value'] === null ? '—' : number_format($stat['value'], 0, ',', '.') }}</b>
+                            <b class="text-4xl leading-tight font-semibold text-fg-strong tabular-nums">{{ $stat['value'] === null ? '—' : number_format($stat['value'], 0, ',', '.').(isset($stat['total']) ? '/'.number_format($stat['total'], 0, ',', '.') : '') }}</b>
                             <span class="type-body-sm text-fg-muted">{{ $stat['label'] }}</span>
                         </x-card>
                     @endforeach
@@ -89,21 +89,23 @@
                 <x-card class="flex flex-col gap-5">
                     <h2 class="type-h2 text-fg-strong">Tiến độ khóa học</h2>
 
-                    @forelse ($courseProgress as $progress)
-                        @php $tone = $courseTones[$loop->index % count($courseTones)] @endphp
-                        <div class="flex flex-col gap-2">
-                            <div class="flex items-baseline justify-between gap-4">
-                                <a href="{{ route('courses.show', $progress['course']) }}" class="type-label-lg text-fg-strong no-underline hover:text-primary hover:no-underline">{{ $progress['course']->title }}</a>
-                                <span class="type-label {{ $toneTextClasses[$tone] }}">{{ $progress['percent'] }}%</span>
+                    <div class="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
+                        @forelse ($courseProgress as $progress)
+                            @php $tone = $courseTones[$loop->index % count($courseTones)] @endphp
+                            <div class="flex min-w-0 flex-col gap-2">
+                                <div class="flex items-baseline justify-between gap-4">
+                                    <a href="{{ route('courses.show', $progress['course']) }}" class="type-label-lg text-fg-strong no-underline hover:text-primary hover:no-underline">{{ $progress['course']->title }}</a>
+                                    <span class="type-label {{ $toneTextClasses[$tone] }}">{{ $progress['percent'] }}%</span>
+                                </div>
+                                <x-progress-bar :value="$progress['percent']" :tone="$tone" size="md" :label="$progress['course']->title" />
+                                <span class="type-body-sm text-fg-muted">
+                                    {{ $progress['done'] > 0 ? $progress['done'].'/'.$progress['total'].' bài học' : 'Chưa bắt đầu' }}
+                                </span>
                             </div>
-                            <x-progress-bar :value="$progress['percent']" :tone="$tone" size="md" :label="$progress['course']->title" />
-                            <span class="type-body-sm text-fg-muted">
-                                {{ $progress['done'] > 0 ? $progress['done'].'/'.$progress['total'].' bài học' : 'Chưa bắt đầu' }}
-                            </span>
-                        </div>
-                    @empty
-                        <p class="type-body text-fg-muted">Bạn chưa tham gia khóa học nào. <a href="{{ route('courses.index') }}">Xem các khóa học</a> để bắt đầu nhé!</p>
-                    @endforelse
+                        @empty
+                            <p class="type-body text-fg-muted md:col-span-2">Bạn chưa tham gia khóa học nào. <a href="{{ route('courses.index') }}">Xem các khóa học</a> để bắt đầu nhé!</p>
+                        @endforelse
+                    </div>
                 </x-card>
 
                 <x-card class="flex flex-col gap-4">

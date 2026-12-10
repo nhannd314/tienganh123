@@ -54,7 +54,7 @@ it('shows an empty state when there are no published courses', function () {
 it('renders the hero, features and footer', function () {
     $this->get(route('home'))
         ->assertSee('bằng tất cả niềm vui')
-        ->assertSeeInOrder(['Học từ vựng', 'Thực hành nhiều', 'Chơi và ghi nhớ'])
+        ->assertSee(route('pages.show', 'huong-dan-hoc'), false)
         ->assertSee('Vì sao bạn sẽ thích Tiếng Anh Pro')
         ->assertSee('Học tiếng Anh như này mà còn không học được nữa thì thôi!');
 });
@@ -89,13 +89,13 @@ it('shows an empty leaderboard when nobody has scored', function () {
     $this->get(route('home'))->assertSee('Chưa có học sinh nào ghi điểm.');
 });
 
-it('shows 4 random flashcards with a picture as buttons that play their audio', function () {
+it('shows 5 random flashcards with a picture as buttons that play their audio', function () {
     Flashcard::factory()->count(7)->create(['image' => 'flashcards/images/card.png', 'audio' => 'flashcards/audio/card.mp3']);
     Flashcard::factory()->create(['title' => 'No Picture Card', 'image' => null]);
 
     $html = $this->get(route('home'))->getContent();
 
-    expect(substr_count($html, 'data-flashcard-image'))->toBe(4)
+    expect(substr_count($html, 'data-flashcard-image'))->toBe(5)
         ->and($html)->toContain('data-src="'.Storage::disk('public')->url('flashcards/audio/card.mp3').'"')
         ->and($html)->not->toContain('No Picture Card');
 });

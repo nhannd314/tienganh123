@@ -190,6 +190,7 @@ class ProfileController extends Controller
                     ->sum(fn (Lesson $lesson): int => $lesson->reviewWords()->count()),
                 'score' => app(Leaderboard::class)->pointsOf($user),
                 'rank' => app(Leaderboard::class)->standingOf($user),
+                'ranked' => app(Leaderboard::class)->rankedCount(),
             ],
             'courseProgress' => $courseProgress,
             'recentReviews' => $recentReviews,

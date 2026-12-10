@@ -259,5 +259,6 @@ it('shows the rank of the learner by points, even outside the top 10', function 
     LessonScore::factory()->create(['lesson_id' => $lesson->id, 'user_id' => $user->id, 'score' => 100]);
     LessonScore::factory()->create(['lesson_id' => $lesson->id, 'score' => 50]);
 
-    $this->actingAs($user)->get(route('profile.show'))->assertViewHas('stats', fn (array $stats): bool => $stats['rank'] === 12 && $stats['score'] === 100);
+    $this->actingAs($user)->get(route('profile.show'))->assertViewHas('stats', fn (array $stats): bool => $stats['score'] === 100)
+        ->assertSee('12/13');
 });
