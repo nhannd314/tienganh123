@@ -93,7 +93,7 @@
             <div class="flex flex-col items-start gap-3">
                 <x-pill tone="success" icon="sparkle">Khóa học</x-pill>
                 <div class="flex w-full flex-wrap items-center justify-between gap-4">
-                    <h2 class="type-h1 text-fg-strong">Danh sách khóa học</h2>
+                    <h2 class="type-h1 text-fg-strong max-sm:text-2xl">Danh sách khóa học</h2>
                     <x-button :href="route('courses.index')" variant="outline" icon-right="arrow-right">Xem tất cả</x-button>
                 </div>
                 <p class="max-w-160 type-body-lg text-pretty text-fg-muted">

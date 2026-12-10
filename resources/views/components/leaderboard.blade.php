@@ -67,7 +67,7 @@
                         $rankTitle = $rankTitles[$index] ?? ['title' => 'Tân binh', 'color' => 'text-fg-muted'];
                         $podium = $podiumStyles[$index] ?? ['row' => 'border-transparent', 'rank' => 'bg-surface-hover text-fg-body'];
                     @endphp
-                    <li @class(['grid grid-cols-[36px_40px_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-2', $podium['row']])>
+                    <li @class(['grid grid-cols-[36px_40px_minmax(0,1fr)_68px] items-center gap-3 rounded-md border px-3 py-2', $podium['row']])>
                         <span @class(['flex size-8 items-center justify-center rounded-full type-label font-bold', $podium['rank']])>{{ $index + 1 }}</span>
                         <span @class(['flex size-10 items-center justify-center overflow-hidden rounded-full type-label-sm', $avatarStyles[$index % count($avatarStyles)]])>
                             @if ($learner['avatarUrl'])
@@ -83,9 +83,9 @@
                                 <x-classroom-label :name="$learner['classroom'] ?? null" />
                             </span>
                         </span>
-                        <span class="flex items-center gap-1 type-label font-semibold text-fg-score">
+                        <span class="flex items-center justify-end gap-1 type-label font-semibold text-fg-score tabular-nums">
                             <x-icon name="star" size="sm" class="text-accent-strong" />
-                            {{ number_format($learner['points'], 0, ',', '.') }}
+                            {{ $learner['points'] }}
                         </span>
                     </li>
                 @endforeach

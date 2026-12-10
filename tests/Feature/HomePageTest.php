@@ -78,8 +78,8 @@ it('ranks the learners in the leaderboard by their total score over all the publ
     $this->get(route('home'))
         ->assertSee('id="leaderboard" hidden', false)
         ->assertSee('Top 10 học sinh điểm cao nhất')
-        ->assertSeeInOrder(['Nhà vua', 'Học Sinh Giỏi', '1.240', 'Thái sư', 'Học Sinh Khá', '60'])
-        ->assertDontSee('9.000');
+        ->assertSeeInOrder(['Nhà vua', 'Học Sinh Giỏi', '1240', 'Thái sư', 'Học Sinh Khá', '60'])
+        ->assertDontSee('9000');
 });
 
 it('shows an empty leaderboard when nobody has scored', function () {

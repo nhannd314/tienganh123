@@ -17,26 +17,26 @@
         ];
 @endphp
 
-<div {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card']) }}>
+<div {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card px-4 py-6 shadow-card']) }}>
     <div class="flex flex-col gap-1">
         <h2 class="type-h2 text-fg-strong">{{ $title }}</h2>
 
         @if ($subtitle)
-            <p class="type-caption text-fg-muted">{{ $subtitle }}</p>
+            <p class="text-base text-fg-muted">{{ $subtitle }}</p>
         @endif
     </div>
 
     <ol class="flex flex-col gap-4">
         @foreach ($learners as $index => $learner)
-            <li class="grid grid-cols-[40px_minmax(0,1fr)_64px] items-center gap-4">
+            <li class="grid grid-cols-[40px_minmax(0,1fr)_48px] items-center gap-3">
                 <span @class([
                     'flex size-10 items-center justify-center rounded-full border type-label-lg',
                     $rankStyles[$index] ?? 'border-line-default bg-surface-hover text-fg-body',
                 ])>{{ $index + 1 }}</span>
 
                 <div class="flex min-w-0 flex-col gap-2">
-                    <span class="flex min-w-0 items-baseline gap-2">
-                        <span class="truncate type-label text-fg-strong">{{ $learner['name'] }}</span>
+                    <span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                        <span class="min-w-0 type-label break-words text-fg-strong">{{ $learner['name'] }}</span>
                         <x-classroom-label :name="$learner['classroom'] ?? null" />
                     </span>
                     <div class="flex items-center gap-2">
@@ -45,7 +45,7 @@
                     </div>
                 </div>
 
-                <span class="text-right type-label-lg text-primary-text">{{ $learner['points'] }}</span>
+                <span class="text-right type-label-lg text-primary-text tabular-nums">{{ $learner['points'] }}</span>
             </li>
         @endforeach
     </ol>

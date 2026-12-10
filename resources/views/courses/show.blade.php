@@ -26,7 +26,7 @@
                 </div>
             @endif
 
-            <h1 class="type-word tracking-tight text-balance text-fg-strong">{{ $course->title }}</h1>
+            <h1 class="type-word tracking-tight text-balance text-fg-strong max-sm:text-2xl">{{ $course->title }}</h1>
 
             @if (filled($descriptionHtml))
                 <div class="text-[17px] leading-body text-pretty text-fg-body [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_strong]:text-fg-strong [&_ul]:list-disc [&_ul]:pl-5">{!! $descriptionHtml !!}</div>
