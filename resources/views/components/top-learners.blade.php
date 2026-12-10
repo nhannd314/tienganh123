@@ -37,7 +37,7 @@
                 <div class="flex min-w-0 flex-col gap-2">
                     <span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
                         <span class="min-w-0 type-label break-words text-fg-strong">{{ $learner['name'] }}</span>
-                        <x-classroom-label :name="$learner['classroom'] ?? null" />
+                        <x-classroom-label :badge-style="$learner['classroomStyle'] ?? null" :name="$learner['classroom'] ?? null" />
                     </span>
                     <div class="flex items-center gap-2">
                         <x-progress-bar :value="$learner['progress']" :tone="$shame ? 'danger' : 'success'" :label="$learner['name']" class="h-1.5! min-w-0 flex-1" />

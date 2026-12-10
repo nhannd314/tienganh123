@@ -241,8 +241,8 @@ it('ranks the learners of a course by the total score of its lessons', function 
     $first->scores()->create(['user_id' => User::factory()->create()->id, 'score' => 0, 'percent' => 0]);
 
     expect($course->topLearners()->all())->toBe([
-        ['name' => 'Học Sinh Giỏi', 'classroom' => null, 'points' => 70, 'progress' => 75],
-        ['name' => 'Học Sinh Khá', 'classroom' => null, 'points' => 60, 'progress' => 50],
+        ['name' => 'Học Sinh Giỏi', 'classroom' => null, 'classroomStyle' => null, 'points' => 70, 'progress' => 75],
+        ['name' => 'Học Sinh Khá', 'classroom' => null, 'classroomStyle' => null, 'points' => 60, 'progress' => 50],
     ]);
 
     $this->get(route('courses.show', $course))->assertSeeInOrder(['Top 10 khóa học này', 'Học Sinh Giỏi', '70', 'Học Sinh Khá', '60']);

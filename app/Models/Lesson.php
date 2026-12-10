@@ -363,6 +363,7 @@ class Lesson extends Model
                 'id' => $learner->id,
                 'name' => $learner->name,
                 'classroom' => $learner->classroom->name,
+                'classroomStyle' => $learner->classroom->badgeStyle(),
                 'points' => $scores->get($learner->id)?->score ?? 0,
                 'progress' => $scores->get($learner->id)?->percent ?? 0,
             ])

@@ -120,6 +120,7 @@ class Leaderboard
                 'userId' => (int) $row->user_id,
                 'name' => $row->user->name,
                 'classroom' => $row->user->classroom?->name,
+                'classroomStyle' => $row->user->classroom?->badgeStyle(),
                 'avatarUrl' => $row->user->avatar_url,
                 'points' => (int) $row->points,
             ])

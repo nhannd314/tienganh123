@@ -40,7 +40,7 @@
                         @foreach ($learners as $learner)
                             <tr>
                                 <td class="{{ $bodyCell }} text-center text-fg-muted">{{ $firstRank + $loop->index }}</td>
-                                <td class="{{ $bodyCell }} font-medium">{{ $learner['name'] }} <x-classroom-label :name="$learner['classroom']" class="ml-1 inline-block align-middle" /></td>
+                                <td class="{{ $bodyCell }} font-medium">{{ $learner['name'] }} <x-classroom-label :badge-style="$learner['classroomStyle'] ?? null" :name="$learner['classroom']" class="ml-1 inline-block align-middle" /></td>
                                 <td class="{{ $bodyCell }}">{{ $learner['percent'] }}%</td>
                                 <td class="{{ $bodyCell }} font-semibold text-primary-text">{{ number_format($learner['points'], 0, ',', '.') }}</td>
                                 <td class="{{ $bodyCell }} text-success-text">{{ $learner['correct'] }}</td>

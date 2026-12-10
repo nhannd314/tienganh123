@@ -30,7 +30,7 @@ abstract class Controller
     protected function lessonTopLearners(Lesson $lesson): array
     {
         return $lesson->topScores()
-            ->map(fn ($score): array => ['name' => $score->user->name, 'classroom' => $score->user->classroom?->name, 'points' => $score->score, 'progress' => $score->percent])
+            ->map(fn ($score): array => ['name' => $score->user->name, 'classroom' => $score->user->classroom?->name, 'classroomStyle' => $score->user->classroom?->badgeStyle(), 'points' => $score->score, 'progress' => $score->percent])
             ->all();
     }
 

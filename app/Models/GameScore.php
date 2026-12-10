@@ -90,6 +90,7 @@ class GameScore extends Model
             ->map(fn (self $score): array => [
                 'name' => $score->user->name,
                 'classroom' => $score->user->classroom?->name,
+                'classroomStyle' => $score->user->classroom?->badgeStyle(),
                 'avatarUrl' => $score->user->avatar_url,
                 'initial' => $score->user->initial(),
                 'seconds' => number_format($score->milliseconds / 1000, 1, '.', ''),

@@ -33,6 +33,7 @@ class LessonLearnersController extends Controller
             return [
                 'name' => $score->user->name,
                 'classroom' => $score->user->classroom?->name,
+                'classroomStyle' => $score->user->classroom?->badgeStyle(),
                 'percent' => $score->percent,
                 'points' => $score->score,
                 'correct' => $progress['correct'],

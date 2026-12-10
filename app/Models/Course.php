@@ -92,6 +92,7 @@ class Course extends Model
             ->map(fn (LessonScore $row): array => [
                 'name' => $row->user->name,
                 'classroom' => $row->user->classroom?->name,
+                'classroomStyle' => $row->user->classroom?->badgeStyle(),
                 'points' => (int) $row->points,
                 'progress' => (int) round($row->percent_sum / $lessonIds->count()),
             ]);
