@@ -1,6 +1,7 @@
 {{-- Top 10 card, titled by `title`; `shame` paints the ranks in red instead of the medal colours. `learners` is a ranked list of ['name' => ..., 'points' => ..., 'progress' => ...], each with an optional 'classroom' name (a label next to the name). With `detailUrl`, a button leads to the full results. --}}
 @props([
     'title' => 'Top 10 học tốt nhất',
+    'subtitle' => null,
     'learners' => [],
     'detailUrl' => null,
     'shame' => false,
@@ -17,7 +18,13 @@
 @endphp
 
 <div {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card']) }}>
-    <h2 class="type-h2 text-fg-strong">{{ $title }}</h2>
+    <div class="flex flex-col gap-1">
+        <h2 class="type-h2 text-fg-strong">{{ $title }}</h2>
+
+        @if ($subtitle)
+            <p class="type-caption text-fg-muted">{{ $subtitle }}</p>
+        @endif
+    </div>
 
     <ol class="flex flex-col gap-4">
         @foreach ($learners as $index => $learner)

@@ -104,6 +104,6 @@
     <x-top-learners title="Top 10 bài học này" :learners="$topLearners" :detail-url="$learnersUrl" />
 
     @if ($shameLearners !== [])
-        <x-top-learners title="BXH xấu hổ" shame :learners="$shameLearners" />
+        <x-top-learners title="BXH xấu hổ" subtitle="Những bạn sau đây chưa ôn bài" shame :learners="$shameLearners" />
     @endif
 </aside>

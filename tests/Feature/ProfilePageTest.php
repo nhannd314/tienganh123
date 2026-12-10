@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\LessonReview;
+use App\Models\LessonScore;
 use App\Models\Subscription;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -55,7 +58,19 @@ it('shows the achievements by default', function () {
         ->assertOk()
         ->assertSee('Thành tích học tập')
         ->assertSee('Hello English')
-        ->assertSee('9/10');
+        ->assertSee('10 câu')
+        ->assertDontSee('9/10');
+});
+
+it('counts a course as joined once the learner studied one of its lessons', function () {
+    $user = User::factory()->create();
+    $studied = Course::factory()->published()->create(['title' => 'Khóa đã học']);
+    Course::factory()->published()->create(['title' => 'Khóa chưa học']);
+    $lesson = Lesson::factory()->published()->for(Unit::factory()->for($studied))->create();
+    LessonReview::factory()->create(['user_id' => $user->id, 'lesson_id' => $lesson->id]);
+
+    $this->actingAs($user)->get(route('profile.show'))
+        ->assertViewHas('courseProgress', fn ($progress): bool => $progress->pluck('course.id')->all() === [$studied->id]);
 });
 
 it('shows the personal information and lets the learner edit it', function () {
@@ -217,4 +232,32 @@ it('keeps the password form closed until it has errors', function () {
 
     $this->get(route('profile.show', ['tab' => 'info']))
         ->assertSee('<details class="group" open>', false);
+});
+
+it('counts a lesson as completed from 80% of its review on', function () {
+    $user = User::factory()->create();
+    [$done, $almost] = Lesson::factory()->count(2)->published()->create();
+
+    foreach ([[$done, 5], [$almost, 4]] as [$lesson, $passedParts]) {
+        foreach (range(1, $passedParts) as $step) {
+            LessonReview::factory()->create(['user_id' => $user->id, 'lesson_id' => $lesson->id, 'step' => $step, 'correct' => 10, 'total' => 10]);
+        }
+    }
+
+    $this->actingAs($user)->get(route('profile.show'))->assertViewHas('stats', fn (array $stats): bool => $stats['lessons'] === 1);
+});
+
+it('shows the rank of the learner by points, even outside the top 10', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->get(route('profile.show'))
+        ->assertSee('Thứ hạng')
+        ->assertViewHas('stats', fn (array $stats): bool => $stats['rank'] === null);
+
+    $lesson = Lesson::factory()->published()->for(Unit::factory()->for(Course::factory()->published()))->create();
+    LessonScore::factory()->count(11)->create(['lesson_id' => $lesson->id, 'score' => 500]);
+    LessonScore::factory()->create(['lesson_id' => $lesson->id, 'user_id' => $user->id, 'score' => 100]);
+    LessonScore::factory()->create(['lesson_id' => $lesson->id, 'score' => 50]);
+
+    $this->actingAs($user)->get(route('profile.show'))->assertViewHas('stats', fn (array $stats): bool => $stats['rank'] === 12 && $stats['score'] === 100);
 });

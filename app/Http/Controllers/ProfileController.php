@@ -12,10 +12,13 @@ use App\Models\AffiliatePayout;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonReview;
+use App\Models\LessonScore;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\AvatarImage;
+use App\Services\Leaderboard;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,7 +31,10 @@ class ProfileController extends Controller
 
     private const PROFILE_FIELDS = ['name', 'phone', 'avatar', 'birthday', 'grade', 'school', 'parent_email', 'parent_phone'];
 
-    private const RECENT_REVIEWS = 5;
+    private const RECENT_REVIEWS = 6;
+
+    /** A lesson counts as completed from this review percent on. */
+    private const COMPLETED_PERCENT = 80;
 
     /**
      * Show the profile of the signed-in learner on the tab asked for (achievements by default).
@@ -154,13 +160,13 @@ class ProfileController extends Controller
      */
     private function achievements(User $user): array
     {
-        $courses = $this->courseSubscriptions($user)->pluck('subscribable')->filter()->unique('id')->values();
+        $courses = $this->joinedCourses($user);
         $percents = Lesson::reviewPercentsFor($user, Lesson::query()->pluck('id'));
-        $completedLessonIds = $percents->filter(fn (int $percent): bool => $percent === 100)->keys();
+        $completedLessonIds = $percents->filter(fn (int $percent): bool => $percent >= self::COMPLETED_PERCENT)->keys();
 
-        $courseProgress = $courses->map(function (Course $course) use ($percents): array {
+        $courseProgress = $courses->map(function (Course $course) use ($completedLessonIds): array {
             $lessonIds = $course->lessons()->pluck('lessons.id');
-            $done = $lessonIds->filter(fn (int $id): bool => $percents->get($id) === 100)->count();
+            $done = $lessonIds->intersect($completedLessonIds)->count();
 
             return [
                 'course' => $course,
@@ -182,12 +188,33 @@ class ProfileController extends Controller
                 'lessons' => $completedLessonIds->count(),
                 'words' => Lesson::query()->whereIn('id', $completedLessonIds)->get()
                     ->sum(fn (Lesson $lesson): int => $lesson->reviewWords()->count()),
-                'score' => (int) LessonReview::query()->where('user_id', $user->id)->sum('correct'),
+                'score' => app(Leaderboard::class)->pointsOf($user),
+                'rank' => app(Leaderboard::class)->standingOf($user),
             ],
             'courseProgress' => $courseProgress,
             'recentReviews' => $recentReviews,
             'lessonPercents' => $percents,
         ];
+    }
+
+    /**
+     * The courses the learner subscribed to, followed by the other published courses they studied a lesson of.
+     *
+     * @return Collection<int, Course>
+     */
+    private function joinedCourses(User $user): Collection
+    {
+        $studied = Course::query()
+            ->published()
+            ->whereHas('lessons', fn (Builder $lessons) => $lessons
+                ->whereIn('lessons.id', LessonReview::query()->where('user_id', $user->id)->select('lesson_id'))
+                ->orWhereIn('lessons.id', LessonScore::query()->where('user_id', $user->id)->select('lesson_id')))
+            ->get();
+
+        return $this->courseSubscriptions($user)->pluck('subscribable')->filter()->toBase()
+            ->merge($studied)
+            ->unique('id')
+            ->values();
     }
 
     /**

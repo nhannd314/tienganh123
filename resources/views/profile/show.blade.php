@@ -68,6 +68,7 @@
                         ['icon' => 'book-check', 'label' => 'Bài học đã hoàn thành', 'value' => $stats['lessons'], 'tone' => 'primary'],
                         ['icon' => 'book-a', 'label' => 'Từ vựng đã học', 'value' => $stats['words'], 'tone' => 'secondary'],
                         ['icon' => 'star', 'label' => 'Tổng điểm', 'value' => $stats['score'], 'tone' => 'accent'],
+                        ['icon' => 'trophy', 'label' => 'Thứ hạng', 'value' => $stats['rank'], 'tone' => 'success'],
                     ] as $stat)
                         <x-card padding="none" class="flex flex-col gap-3 p-5">
                             <span @class([
@@ -75,10 +76,11 @@
                                 'bg-primary-bg text-primary' => $stat['tone'] === 'primary',
                                 'bg-secondary-bg text-secondary' => $stat['tone'] === 'secondary',
                                 'bg-accent-bg text-accent-text' => $stat['tone'] === 'accent',
+                                'bg-success-bg text-success-text' => $stat['tone'] === 'success',
                             ])>
                                 <x-icon :name="$stat['icon']" size="lg" />
                             </span>
-                            <b class="text-4xl leading-tight font-semibold text-fg-strong tabular-nums">{{ number_format($stat['value'], 0, ',', '.') }}</b>
+                            <b class="text-4xl leading-tight font-semibold text-fg-strong tabular-nums">{{ $stat['value'] === null ? '—' : number_format($stat['value'], 0, ',', '.') }}</b>
                             <span class="type-body-sm text-fg-muted">{{ $stat['label'] }}</span>
                         </x-card>
                     @endforeach
@@ -110,22 +112,16 @@
                     @if ($recentReviews->isEmpty())
                         <p class="type-body text-fg-muted">Bạn chưa làm bài ôn tập nào.</p>
                     @else
-                        <ul class="flex flex-col">
+                        <ul class="grid grid-cols-1 gap-x-8 md:grid-cols-2">
                             @foreach ($recentReviews as $review)
-                                @php
-                                    $score = $review->total > 0 ? (int) round($review->correct / $review->total * 10) : 0;
-                                    $percent = $lessonPercents->get($review->lesson_id, 0);
-                                @endphp
-                                <li class="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-line-subtle py-4 last:border-b-0">
-                                    <div class="flex min-w-0 flex-col gap-1">
-                                        <b class="type-label-lg truncate text-fg-strong">{{ $review->lesson->title }}</b>
-                                        <span class="type-body-sm text-fg-muted">Phần {{ $review->step }} · {{ $review->total }} câu</span>
-                                        <div class="mt-1 flex items-center gap-3">
-                                            <x-progress-bar :value="$percent" :tone="$percent === 100 ? 'success' : 'primary'" class="w-full max-w-105" :label="'Hoàn thành '.$percent.'%'" />
-                                            <span class="min-w-10 type-label-sm text-fg-muted">{{ $percent }}% hoàn thành</span>
-                                        </div>
+                                @php $percent = $lessonPercents->get($review->lesson_id, 0) @endphp
+                                <li class="flex min-w-0 flex-col gap-1 border-b border-line-subtle py-4">
+                                    <b class="type-label-lg truncate text-fg-strong">{{ $review->lesson->title }}</b>
+                                    <span class="type-body-sm text-fg-muted">Phần {{ $review->step }} · {{ $review->total }} câu</span>
+                                    <div class="mt-1 flex items-center gap-3">
+                                        <x-progress-bar :value="$percent" :tone="$percent === 100 ? 'success' : 'primary'" class="min-w-0 flex-1" :label="'Hoàn thành '.$percent.'%'" />
+                                        <span class="flex-none type-label-sm text-fg-muted">{{ $percent }}% hoàn thành</span>
                                     </div>
-                                    <x-pill :tone="$score >= 8 ? 'success' : ($score >= 6 ? 'warning' : 'danger')" :icon="$score >= 8 ? 'circle-check' : 'star'">{{ $review->correct }}/{{ $review->total }}</x-pill>
                                 </li>
                             @endforeach
                         </ul>

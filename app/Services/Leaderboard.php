@@ -6,6 +6,7 @@ use App\Events\LearnerAchieved;
 use App\Models\LessonScore;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The BXH: the top learners by the total of their best scores over all the published lessons (see the x-leaderboard
@@ -27,6 +28,35 @@ class Leaderboard
     public function top(): array
     {
         return Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => $this->compute());
+    }
+
+    /**
+     * The points of the user in the BXH: the total of their best scores over all the published lessons.
+     */
+    public function pointsOf(User $user): int
+    {
+        return (int) LessonScore::query()->onPublishedLessons()->where('user_id', $user->id)->sum('score');
+    }
+
+    /**
+     * The 1-based rank of the user among all the learners with points, ordered like the BXH but not limited to its top,
+     * or null when the user has no point.
+     */
+    public function standingOf(User $user): ?int
+    {
+        $points = $this->pointsOf($user);
+
+        if ($points === 0) {
+            return null;
+        }
+
+        $ahead = LessonScore::query()
+            ->onPublishedLessons()
+            ->select('user_id')
+            ->groupBy('user_id')
+            ->havingRaw('sum(score) > ? or (sum(score) = ? and user_id < ?)', [$points, $points, $user->id]);
+
+        return DB::query()->fromSub($ahead, 'ahead')->count() + 1;
     }
 
     /**
