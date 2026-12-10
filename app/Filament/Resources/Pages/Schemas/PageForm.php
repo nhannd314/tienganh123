@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\AudioBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -38,6 +41,7 @@ class PageForm
                 Toggle::make('is_published')
                     ->default(false),
                 RichEditor::make('content')
+                    ->customBlocks([YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
                     ->fileAttachmentsDisk('public')
                     ->fileAttachmentsDirectory('pages/content')
                     ->fileAttachmentsVisibility('public')

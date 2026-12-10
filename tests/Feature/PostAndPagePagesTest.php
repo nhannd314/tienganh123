@@ -94,6 +94,22 @@ it('shows a published fixed page with the other pages in the sidebar', function 
         ->assertDontSee('Trang nháp');
 });
 
+it('renders the YouTube, video and audio blocks of a post and a page', function () {
+    $blocks = '<div data-type="customBlock" data-id="youtube_video" data-config="{&quot;url&quot;:&quot;https://www.youtube.com/watch?v=dQw4w9WgXcQ&quot;}"></div>'
+        .'<div data-type="customBlock" data-id="video" data-config="{&quot;file&quot;:&quot;lessons/content-video/clip.mp4&quot;}"></div>'
+        .'<div data-type="customBlock" data-id="audio" data-config="{&quot;file&quot;:&quot;lessons/content-audio/hello.mp3&quot;}"></div>';
+    $post = Post::factory()->published()->create(['content' => $blocks]);
+    $page = Page::factory()->published()->create(['content' => $blocks]);
+
+    foreach ([route('posts.show', $post), route('pages.show', $page)] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', false)
+            ->assertSee('/storage/lessons/content-video/clip.mp4', false)
+            ->assertSee('/storage/lessons/content-audio/hello.mp3', false);
+    }
+});
+
 it('does not show an unpublished page', function () {
     $this->get(route('pages.show', Page::factory()->create()))->assertNotFound();
 });

@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\AudioBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
@@ -53,6 +56,7 @@ class PostForm
                     ->maxSize(2048)
                     ->columnSpanFull(),
                 RichEditor::make('content')
+                    ->customBlocks([YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
                     ->fileAttachmentsDisk('public')
                     ->fileAttachmentsDirectory('posts/content')
                     ->fileAttachmentsVisibility('public')
