@@ -44,7 +44,7 @@ class AffiliateCommission extends Model
      */
     public function affiliate(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'affiliate_id');
+        return $this->belongsTo(User::class, 'affiliate_id')->withTrashed();
     }
 
     /**
@@ -52,7 +52,7 @@ class AffiliateCommission extends Model
      */
     public function referredUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'referred_user_id');
+        return $this->belongsTo(User::class, 'referred_user_id')->withTrashed();
     }
 
     /**

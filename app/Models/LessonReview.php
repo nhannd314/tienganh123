@@ -59,7 +59,7 @@ class LessonReview extends Model
      */
     public function lesson(): BelongsTo
     {
-        return $this->belongsTo(Lesson::class);
+        return $this->belongsTo(Lesson::class)->withTrashed();
     }
 
     /**

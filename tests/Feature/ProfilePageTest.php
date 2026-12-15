@@ -87,7 +87,7 @@ it('shows the personal information and lets the learner edit it', function () {
 });
 
 it('saves the personal information', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['name' => 'Giữ Nguyên']);
 
     $this->actingAs($user)->put(route('profile.update'), [
         'name' => 'Trần Bảo Ngọc',
@@ -99,7 +99,7 @@ it('saves the personal information', function () {
     ])->assertRedirect(route('profile.show', ['tab' => 'info']));
 
     $user->refresh();
-    expect($user->name)->toBe('Trần Bảo Ngọc')
+    expect($user->name)->toBe('Giữ Nguyên')
         ->and($user->birthday->toDateString())->toBe('2016-03-05')
         ->and($user->grade)->toBe('Lớp 3')
         ->and($user->parent_email)->toBe('ba@example.com');
@@ -109,11 +109,10 @@ it('rejects an invalid profile', function () {
     $user = User::factory()->create(['name' => 'Giữ Nguyên']);
 
     $this->actingAs($user)->from(route('profile.show', ['tab' => 'info']))->put(route('profile.update'), [
-        'name' => '',
         'birthday' => '2016-03-05',
         'parent_email' => 'not-an-email',
         'parent_phone' => 'abc',
-    ])->assertSessionHasErrors(['name', 'birthday', 'parent_email', 'parent_phone']);
+    ])->assertSessionHasErrors(['birthday', 'parent_email', 'parent_phone']);
 
     expect($user->refresh()->name)->toBe('Giữ Nguyên');
 });
@@ -136,9 +135,9 @@ it('falls back to the achievements for an unknown tab', function () {
         ->assertSee('Tiến độ khóa học');
 });
 
-it('saves the phone number and an uploaded avatar, replacing the old one', function () {
+it('saves an uploaded avatar, replacing the old one, and ignores the locked phone number', function () {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->create(['phone' => '0911111111']);
 
     $this->actingAs($user)->put(route('profile.update'), [
         'name' => $user->name,
@@ -147,7 +146,7 @@ it('saves the phone number and an uploaded avatar, replacing the old one', funct
     ])->assertSessionHasNoErrors();
 
     $firstAvatar = $user->refresh()->avatar;
-    expect($user->phone)->toBe('0912345678');
+    expect($user->phone)->toBe('0911111111');
     Storage::disk('public')->assertExists($firstAvatar);
     [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($firstAvatar));
     expect([$width, $height])->toBe([512, 512]);
@@ -159,19 +158,6 @@ it('saves the phone number and an uploaded avatar, replacing the old one', funct
 
     Storage::disk('public')->assertMissing($firstAvatar);
     Storage::disk('public')->assertExists($user->refresh()->avatar);
-});
-
-it('refuses a phone number another account already uses, and keeps its own', function () {
-    User::factory()->create(['phone' => '0987654321']);
-    $user = User::factory()->create(['phone' => '0912345678']);
-
-    $this->actingAs($user)->put(route('profile.update'), ['name' => $user->name, 'phone' => '0987 654 321'])
-        ->assertSessionHasErrors(['phone' => 'Số điện thoại này đã được tài khoản khác dùng.']);
-
-    $this->actingAs($user)->put(route('profile.update'), ['name' => $user->name, 'phone' => '0912 345 678'])
-        ->assertSessionHasNoErrors();
-
-    expect($user->refresh()->phone)->toBe('0912345678');
 });
 
 it('rejects an avatar that is not an image', function () {

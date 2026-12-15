@@ -85,12 +85,16 @@ it('does not let a mass assignment set the role', function () {
     expect($user->fresh()->isAdmin())->toBeFalse();
 });
 
-it('removes the subscriptions and payments of a deleted user', function () {
+it('removes the subscriptions and payments of a user only when force deleted', function () {
     $user = User::factory()->create();
     Subscription::factory()->for($user)->create();
     Payment::factory()->for($user)->create();
 
     $user->delete();
+
+    expect(Subscription::count())->toBe(1)->and(Payment::count())->toBe(1);
+
+    $user->forceDelete();
 
     expect(Subscription::count())->toBe(0)->and(Payment::count())->toBe(0);
 });

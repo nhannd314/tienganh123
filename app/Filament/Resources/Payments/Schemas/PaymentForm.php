@@ -10,6 +10,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Opens a payment by hand, e.g. a learner who paid in cash or a transfer SePay never reported.
@@ -30,7 +31,7 @@ class PaymentForm
             ->components([
                 Select::make('user_id')
                     ->label('Khách hàng')
-                    ->relationship('user', 'name')
+                    ->relationship('user', 'name', modifyQueryUsing: fn (Builder $query): Builder => $query->withoutTrashed())
                     ->getOptionLabelFromRecordUsing(fn (User $user): string => "{$user->name} ({$user->email})")
                     ->searchable(['name', 'email'])
                     ->preload()

@@ -57,7 +57,7 @@ class Challenge extends Model
      */
     public function challenger(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'challenger_id');
+        return $this->belongsTo(User::class, 'challenger_id')->withTrashed();
     }
 
     /**
@@ -65,7 +65,7 @@ class Challenge extends Model
      */
     public function opponent(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'opponent_id');
+        return $this->belongsTo(User::class, 'opponent_id')->withTrashed();
     }
 
     /**
@@ -73,7 +73,7 @@ class Challenge extends Model
      */
     public function lesson(): BelongsTo
     {
-        return $this->belongsTo(Lesson::class);
+        return $this->belongsTo(Lesson::class)->withTrashed();
     }
 
     /**

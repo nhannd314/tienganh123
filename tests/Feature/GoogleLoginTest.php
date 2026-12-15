@@ -201,3 +201,17 @@ it('keeps a signed-in visitor away from the Google routes', function () {
     $this->get(route('auth.google.redirect'))->assertRedirect();
     $this->get(route('auth.google.callback'))->assertRedirect();
 });
+
+it('does not sign in to or recreate a deleted account', function (array $account) {
+    User::factory()->create($account)->delete();
+    fakeGoogleUser();
+
+    $this->get(route('auth.google.callback'))->assertRedirect(route('login'));
+
+    $this->get(route('login'))->assertSee('Tài khoản này đã bị xóa, bạn liên hệ quản trị viên nhé.');
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
+})->with([
+    'same Google id' => [['google_id' => '1234567890']],
+    'same email' => [['email' => 'chau@gmail.com']],
+]);

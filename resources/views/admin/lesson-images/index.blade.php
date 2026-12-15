@@ -6,7 +6,9 @@
     <section class="flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-col gap-1">
-                <p class="type-body-sm text-fg-muted">{{ $lesson->unit->course->title }} · {{ $lesson->unit->title }}</p>
+                @if ($lesson->unit)
+                    <p class="type-body-sm text-fg-muted">{{ $lesson->unit->course?->title }} · {{ $lesson->unit->title }}</p>
+                @endif
                 <h1 class="type-h1 text-fg-strong">Ảnh & audio: {{ $lesson->title }}</h1>
             </div>
             <x-button :href="route('filament.admin.resources.lessons.edit', $lesson)" variant="outline" size="sm">Quay lại bài học</x-button>

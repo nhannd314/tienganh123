@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Enums\Membership;
 use App\Enums\UserRole;
 use App\Notifications\ResetPasswordNotification;
+use App\Services\Leaderboard;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -15,8 +16,10 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -25,12 +28,21 @@ use Illuminate\Support\Str;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     /**
      * A Vietnamese phone number as it is stored, after normalizePhone(): 0 followed by 9 or 10 digits.
      */
     public const PHONE_PATTERN = '/^0\d{9,10}$/';
+
+    /**
+     * A deleted or restored user leaves or joins the BXH at once.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(fn () => Cache::forget(Leaderboard::CACHE_KEY));
+        static::restored(fn () => Cache::forget(Leaderboard::CACHE_KEY));
+    }
 
     /**
      * The phone number as it is stored and looked up at sign-in: without spaces, dots, dashes or brackets, and with
@@ -164,7 +176,7 @@ class User extends Authenticatable implements FilamentUser
         if ($this->referral_code === null) {
             do {
                 $code = Str::upper(Str::random(8));
-            } while (static::where('referral_code', $code)->exists());
+            } while (static::withTrashed()->where('referral_code', $code)->exists());
 
             $this->forceFill(['referral_code' => $code])->save();
         }

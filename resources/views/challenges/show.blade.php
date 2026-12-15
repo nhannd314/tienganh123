@@ -39,7 +39,7 @@
 
         <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h1 class="type-h1 text-fg-strong">Thách đấu</h1>
-            <p class="type-body text-fg-muted">{{ $lesson->unit->course->title }} · {{ $lesson->unit->title }} · <b class="text-fg-strong">{{ $lesson->title }}</b></p>
+            <p class="type-body text-fg-muted">@if ($lesson->unit){{ $lesson->unit->course?->title }} · {{ $lesson->unit->title }} · @endif<b class="text-fg-strong">{{ $lesson->title }}</b></p>
         </div>
 
         {{-- The scene: the background of the design, the health of both players on top and the two characters. --}}

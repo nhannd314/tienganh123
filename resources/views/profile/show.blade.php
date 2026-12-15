@@ -132,9 +132,9 @@
             @elseif ($tab === 'info')
                 @php
                     $fields = [
-                        'name' => ['label' => 'Họ và tên', 'value' => $user->name, 'placeholder' => 'Ví dụ: Nguyễn Minh An'],
-                        'email' => ['label' => 'Email', 'value' => $user->email, 'readonly' => true],
-                        'phone' => ['label' => 'Số điện thoại', 'value' => $user->phone, 'placeholder' => '09xxxxxxxx'],
+                        'name' => ['label' => 'Họ và tên', 'value' => $user->name, 'placeholder' => 'Ví dụ: Nguyễn Minh An', 'locked' => true],
+                        'email' => ['label' => 'Email', 'value' => $user->email, 'locked' => true],
+                        'phone' => ['label' => 'Số điện thoại', 'value' => $user->phone, 'placeholder' => '09xxxxxxxx', 'locked' => true],
                         'birthday' => ['label' => 'Ngày sinh', 'value' => $user->birthday?->format('d/m/Y'), 'placeholder' => 'dd/mm/yyyy'],
                         'grade' => ['label' => 'Lớp', 'value' => $user->grade, 'placeholder' => 'Ví dụ: Lớp 3'],
                         'school' => ['label' => 'Trường', 'value' => $user->school, 'placeholder' => 'Tên trường của bạn'],
@@ -176,12 +176,13 @@
                             </div>
 
                             <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-x-6 gap-y-5">
-                                @foreach (collect($fields)->reject(fn (array $field): bool => $field['readonly'] ?? false) as $name => $field)
+                                @foreach ($fields as $name => $field)
                                     <x-text-input
                                         :name="$name"
                                         :label="$field['label']"
-                                        :placeholder="$field['placeholder']"
-                                        :value="old($name, $field['value'])"
+                                        :placeholder="$field['placeholder'] ?? null"
+                                        :value="($field['locked'] ?? false) ? $field['value'] : old($name, $field['value'])"
+                                        :disabled="$field['locked'] ?? false"
                                         :state="$errors->has($name) ? 'wrong' : null"
                                         :hint="$errors->first($name)"
                                     />

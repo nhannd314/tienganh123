@@ -60,10 +60,30 @@ class GoogleAuthController extends Controller
             return $this->failed('Email Google của bạn chưa được xác minh nên chưa thể đăng nhập.');
         }
 
+        if ($this->belongsToDeletedUser($googleUser)) {
+            return $this->failed('Tài khoản này đã bị xóa, bạn liên hệ quản trị viên nhé.');
+        }
+
         Auth::login($this->findOrCreateUser($googleUser, $request->cookie(CaptureReferral::COOKIE)), remember: true);
         $request->session()->regenerate();
 
         return redirect()->intended(route('home'));
+    }
+
+    /**
+     * Whether the account this Google user would sign in to is soft deleted.
+     */
+    private function belongsToDeletedUser(SocialUser $googleUser): bool
+    {
+        if (User::where('google_id', $googleUser->getId())->exists()) {
+            return false;
+        }
+
+        return User::onlyTrashed()
+            ->where(fn ($query) => $query
+                ->where('google_id', $googleUser->getId())
+                ->orWhere('email', Str::lower($googleUser->getEmail())))
+            ->exists();
     }
 
     /**

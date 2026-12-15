@@ -82,6 +82,7 @@ class GameScore extends Model
     public static function leaderboard(Lesson $lesson, string $game, ?User $viewer = null, int $limit = 10): Collection
     {
         return self::forGame($lesson, $game)
+            ->whereHas('user')
             ->with('user.classroom')
             ->orderBy('milliseconds')
             ->orderBy('id')

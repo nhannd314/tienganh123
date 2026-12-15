@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 
 trait HasSlug
@@ -44,7 +45,9 @@ trait HasSlug
     {
         $base = Str::slug((string) $this->{$this->slugSourceAttribute()});
 
+        // Soft deleted records still hold their slug in the unique index.
         $query = static::query()
+            ->withoutGlobalScope(SoftDeletingScope::class)
             ->where(fn ($query) => $query->where('slug', $base)->orWhere('slug', 'like', $base.'-%'));
 
         foreach ($this->slugScopeColumns() as $column) {

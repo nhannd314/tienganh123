@@ -8,10 +8,13 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -53,6 +56,7 @@ class LessonsTable
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
+                TrashedFilter::make(),
                 SelectFilter::make('course')
                     ->label('Course')
                     ->options(fn (): array => Course::query()->orderBy('title')->pluck('title', 'id')->all())
@@ -67,11 +71,14 @@ class LessonsTable
                 Action::make('images')
                     ->label('Images & audio')
                     ->icon(Heroicon::OutlinedPhoto)
+                    ->hidden(fn (Lesson $record): bool => $record->trashed())
                     ->url(fn (Lesson $record): string => route('admin.lesson-images.index', $record)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
                 ]),
             ]);
     }

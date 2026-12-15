@@ -19,41 +19,51 @@
     <div class="flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card">
         <h1 class="type-h2 text-fg-strong">Thành tích học: {{ $lesson->title }}</h1>
 
-        @if ($learners->isEmpty())
+        @if ($groups->isEmpty())
             <p class="type-body text-fg-muted">Chưa có học sinh nào ghi điểm.</p>
         @else
-            <div class="overflow-x-auto rounded-sm border border-line-default">
-                <table class="w-full min-w-190 border-collapse">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="{{ $headerCell }} w-16 text-center">STT</th>
-                            <th scope="col" class="{{ $headerCell }}">Tên</th>
-                            <th scope="col" class="{{ $headerCell }}">% hoàn thành</th>
-                            <th scope="col" class="{{ $headerCell }}">Điểm số</th>
-                            <th scope="col" class="{{ $headerCell }}">Số câu đúng</th>
-                            <th scope="col" class="{{ $headerCell }}">Số câu sai</th>
-                            <th scope="col" class="{{ $headerCell }}">Điểm phát âm</th>
-                            <th scope="col" class="{{ $headerCell }}">Thời gian làm bài</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($learners as $learner)
-                            <tr>
-                                <td class="{{ $bodyCell }} text-center text-fg-muted">{{ $firstRank + $loop->index }}</td>
-                                <td class="{{ $bodyCell }} font-medium">{{ $learner['name'] }} <x-classroom-label :badge-style="$learner['classroomStyle'] ?? null" :name="$learner['classroom']" class="ml-1 inline-block align-middle" /></td>
-                                <td class="{{ $bodyCell }}">{{ $learner['percent'] }}%</td>
-                                <td class="{{ $bodyCell }} font-semibold text-primary-text">{{ number_format($learner['points'], 0, ',', '.') }}</td>
-                                <td class="{{ $bodyCell }} text-success-text">{{ $learner['correct'] }}</td>
-                                <td class="{{ $bodyCell }} text-danger-text">{{ $learner['wrong'] }}</td>
-                                <td class="{{ $bodyCell }}">{{ $learner['pronunciation'] }}/10</td>
-                                <td class="{{ $bodyCell }} tabular-nums">{{ sprintf('%02d:%02d', intdiv($learner['seconds'], 60), $learner['seconds'] % 60) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            {{ $scores->links('pagination.default') }}
+            @foreach ($groups as $group)
+                <section class="flex flex-col gap-3">
+                    <h2 class="type-h3 flex items-center gap-2 text-fg-strong">
+                        @if ($group['classroom'])
+                            <x-classroom-label :badge-style="$group['classroomStyle']" :name="$group['classroom']" />
+                        @else
+                            Chưa có lớp
+                        @endif
+                        <span class="type-body-sm text-fg-muted">({{ $group['learners']->count() }} học sinh)</span>
+                    </h2>
+                    <div class="overflow-x-auto rounded-sm border border-line-default">
+                        <table class="w-full min-w-190 border-collapse">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="{{ $headerCell }} w-16 text-center">STT</th>
+                                    <th scope="col" class="{{ $headerCell }}">Tên</th>
+                                    <th scope="col" class="{{ $headerCell }}">% hoàn thành</th>
+                                    <th scope="col" class="{{ $headerCell }}">Điểm số</th>
+                                    <th scope="col" class="{{ $headerCell }}">Số câu đúng</th>
+                                    <th scope="col" class="{{ $headerCell }}">Số câu sai</th>
+                                    <th scope="col" class="{{ $headerCell }}">Điểm phát âm</th>
+                                    <th scope="col" class="{{ $headerCell }}">Thời gian làm bài</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($group['learners'] as $learner)
+                                    <tr>
+                                        <td class="{{ $bodyCell }} text-center text-fg-muted">{{ $loop->iteration }}</td>
+                                        <td class="{{ $bodyCell }} font-medium">{{ $learner['name'] }}</td>
+                                        <td class="{{ $bodyCell }}">{{ $learner['percent'] }}%</td>
+                                        <td class="{{ $bodyCell }} font-semibold text-primary-text">{{ number_format($learner['points'], 0, ',', '.') }}</td>
+                                        <td class="{{ $bodyCell }} text-success-text">{{ $learner['correct'] }}</td>
+                                        <td class="{{ $bodyCell }} text-danger-text">{{ $learner['wrong'] }}</td>
+                                        <td class="{{ $bodyCell }}">{{ $learner['pronunciation'] }}/10</td>
+                                        <td class="{{ $bodyCell }} tabular-nums">{{ sprintf('%02d:%02d', intdiv($learner['seconds'], 60), $learner['seconds'] % 60) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endforeach
         @endif
     </div>
 

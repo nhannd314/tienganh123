@@ -295,6 +295,6 @@ class ExamController extends Controller
 
     private function ensurePublished(Exam $exam): void
     {
-        abort_unless($exam->is_published, 404);
+        abort_unless($exam->is_published && $exam->course !== null, 404);
     }
 }

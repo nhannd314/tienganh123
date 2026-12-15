@@ -7,6 +7,8 @@ use App\Filament\Resources\Lessons\Schemas\LessonForm;
 use App\Models\Lesson;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -33,14 +35,17 @@ class EditLesson extends EditRecord
                 ->label('Open lesson page')
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
-                ->visible(fn (Lesson $record): bool => $record->is_published && $record->unit->course->is_published)
-                ->url(fn (Lesson $record): string => route('lessons.show', [$record->unit->course, $record->unit, $record]), shouldOpenInNewTab: true),
+                ->visible(fn (Lesson $record): bool => ! $record->trashed() && $record->is_published && $record->unit?->course?->is_published)
+                ->url(fn (Lesson $record): ?string => $record->unit?->course ? route('lessons.show', [$record->unit->course, $record->unit, $record]) : null, shouldOpenInNewTab: true),
             Action::make('images')
                 ->label('Images & audio')
                 ->icon(Heroicon::OutlinedPhoto)
                 ->color('gray')
+                ->hidden(fn (Lesson $record): bool => $record->trashed())
                 ->url(fn (Lesson $record): string => route('admin.lesson-images.index', $record)),
             DeleteAction::make(),
+            ForceDeleteAction::make(),
+            RestoreAction::make(),
         ];
     }
 

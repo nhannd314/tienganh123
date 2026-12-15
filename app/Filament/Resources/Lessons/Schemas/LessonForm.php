@@ -25,6 +25,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
@@ -45,13 +46,18 @@ class LessonForm
                     ->relationship(
                         'unit',
                         'title',
-                        modifyQueryUsing: fn (Builder $query): Builder => $query
+                        // A deleted unit is offered only to the lesson already in it, so that lesson can still be saved.
+                        modifyQueryUsing: fn (Builder $query, ?Lesson $record): Builder => $query
+                            ->withoutGlobalScope(SoftDeletingScope::class)
+                            ->where(fn (Builder $query): Builder => $query
+                                ->whereNull('units.deleted_at')
+                                ->orWhere('units.id', $record?->unit_id))
                             ->select('units.*')
                             ->join('courses', 'courses.id', '=', 'units.course_id')
                             ->orderBy('courses.title')
                             ->orderBy('units.sort_order'),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (Unit $record): string => $record->course->title.' » '.$record->title)
+                    ->getOptionLabelFromRecordUsing(fn (Unit $record): string => ($record->course?->title ?? '(deleted course)').' » '.$record->title.($record->trashed() ? ' (deleted)' : ''))
                     ->searchable(['units.title', 'courses.title'])
                     ->live()
                     ->required(),

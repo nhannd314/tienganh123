@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Storage;
 class Lesson extends Model
 {
     /** @use HasFactory<LessonFactory> */
-    use HasFactory, HasSlug;
+    use HasFactory, HasSlug, SoftDeletes;
 
     /**
      * Parts of the basic lesson review, which every lesson has, and the most questions one part asks. The advanced parts
@@ -322,8 +323,8 @@ class Lesson extends Model
 
         return [
             'score' => $mine?->score ?? 0,
-            'rank' => $mine ? $this->scores()->where('score', '>', $mine->score)->count() + 1 : null,
-            'learners' => $this->scores()->count(),
+            'rank' => $mine ? $this->scores()->whereHas('user')->where('score', '>', $mine->score)->count() + 1 : null,
+            'learners' => $this->scores()->whereHas('user')->count(),
         ];
     }
 
@@ -334,7 +335,7 @@ class Lesson extends Model
      */
     public function topScores(int $limit = 10): Collection
     {
-        return $this->scores()->with('user.classroom')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
+        return $this->scores()->whereHas('user')->with('user.classroom')->where('score', '>', 0)->orderByDesc('score')->orderBy('id')->limit($limit)->get();
     }
 
     /**

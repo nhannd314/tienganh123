@@ -20,12 +20,15 @@ class StoreChallengeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'opponent_id' => ['required', 'integer', Rule::exists('users', 'id'), Rule::notIn([$this->user()->id])],
+            'opponent_id' => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed(), Rule::notIn([$this->user()->id])],
             'lesson_id' => ['required', 'integer', Rule::exists('lessons', 'id')->where(fn ($query) => $query
                 ->where('is_published', true)
+                ->whereNull('deleted_at')
                 ->whereIn('unit_id', fn ($units) => $units->select('units.id')->from('units')
                     ->join('courses', 'courses.id', '=', 'units.course_id')
-                    ->where('courses.is_published', true)))],
+                    ->where('courses.is_published', true)
+                    ->whereNull('units.deleted_at')
+                    ->whereNull('courses.deleted_at')))],
         ];
     }
 

@@ -9,12 +9,15 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -64,6 +67,7 @@ class UsersTable
                     ->sortable(),
             ])
             ->filters([
+                TrashedFilter::make(),
                 SelectFilter::make('classroom')
                     ->relationship('classroom', 'name')
                     ->preload(),
@@ -110,6 +114,8 @@ class UsersTable
                         ->successNotificationTitle('Đã đổi lớp')
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
                 ]),
             ]);
     }

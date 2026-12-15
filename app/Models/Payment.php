@@ -48,7 +48,7 @@ class Payment extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**
@@ -56,7 +56,7 @@ class Payment extends Model
      */
     public function payable(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo()->withTrashed();
     }
 
     public const TYPE_MEMBERSHIP = 'membership';
@@ -230,7 +230,7 @@ class Payment extends Model
     {
         $payable = $this->payable;
 
-        return $payable instanceof Course ? route('courses.show', $payable) : route('courses.index');
+        return $payable instanceof Course && ! $payable->trashed() ? route('courses.show', $payable) : route('courses.index');
     }
 
     /**

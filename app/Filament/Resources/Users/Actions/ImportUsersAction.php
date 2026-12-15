@@ -94,8 +94,8 @@ class ImportUsersAction extends Action
                 $name === '' => 'thiếu họ tên',
                 filter_var($email, FILTER_VALIDATE_EMAIL) === false => 'email không hợp lệ',
                 $phone !== null && ! preg_match(User::PHONE_PATTERN, $phone) => 'số điện thoại không hợp lệ',
-                User::where('email', $email)->exists() => 'email đã có',
-                $phone !== null && User::where('phone', $phone)->exists() => 'số điện thoại đã có',
+                User::withTrashed()->where('email', $email)->exists() => 'email đã có',
+                $phone !== null && User::withTrashed()->where('phone', $phone)->exists() => 'số điện thoại đã có',
                 default => null,
             };
 

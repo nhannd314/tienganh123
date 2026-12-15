@@ -52,6 +52,7 @@ class Leaderboard
 
         $ahead = LessonScore::query()
             ->onPublishedLessons()
+            ->whereHas('user')
             ->select('user_id')
             ->groupBy('user_id')
             ->havingRaw('sum(score) > ? or (sum(score) = ? and user_id < ?)', [$points, $points, $user->id]);
@@ -66,6 +67,7 @@ class Leaderboard
     {
         $ranked = LessonScore::query()
             ->onPublishedLessons()
+            ->whereHas('user')
             ->select('user_id')
             ->groupBy('user_id')
             ->havingRaw('sum(score) > 0');
@@ -108,6 +110,7 @@ class Leaderboard
     {
         return LessonScore::query()
             ->onPublishedLessons()
+            ->whereHas('user')
             ->groupBy('user_id')
             ->selectRaw('user_id, sum(score) as points')
             ->havingRaw('sum(score) > 0')

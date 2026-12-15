@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 class Course extends Model
 {
     /** @use HasFactory<CourseFactory> */
-    use HasFactory, HasSlug;
+    use HasFactory, HasSlug, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.
@@ -81,6 +82,7 @@ class Course extends Model
 
         return LessonScore::query()
             ->whereIn('lesson_id', $lessonIds)
+            ->whereHas('user')
             ->groupBy('user_id')
             ->selectRaw('user_id, sum(score) as points, sum(percent) as percent_sum')
             ->havingRaw('sum(score) > 0')
