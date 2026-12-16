@@ -11,7 +11,7 @@
     $phone = $contact['phone'];
 
     $footerColumns = [
-        'Học tập' => ['Khóa học' => route('courses.index'), 'Từ vựng' => route('vocabularies.index'), 'Flashcard' => route('flashcards.index'), 'Câu mẫu' => route('sentences.index')],
+        'Học tập' => ['Khóa học' => route('courses.index'), 'Từ vựng' => route('vocabularies.index'), 'Flashcard' => route('flashcards.index'), 'Câu mẫu' => route('sentences.index'), 'Kiểm tra từ vựng' => route('vocabulary-tests.create')],
         'Hỗ trợ' => ['Blog tiếng Anh' => route('posts.index'), ...$supportLinks, 'Lịch học' => route('admin.schedule.index')],
         'Thư viện' => ['Crossword' => route('tools.crossword'), 'Wordsearch' => route('tools.wordsearch'), 'Học phát âm' => 'https://phatam.tienganh.pro.vn/', 'Game trí nhớ' => 'https://game.hoctienganh.pro.vn/', 'Slide' => route('slides.index')],
     ];

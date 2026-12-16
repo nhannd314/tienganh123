@@ -31,7 +31,7 @@
         .words { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4px; }
         .words tr { page-break-inside: avoid; }
         .words td { width: 25%; border: 1px solid #111; vertical-align: top; padding: 0; }
-        .words .meaning { padding: 5px 6px; min-height: 30px; border-bottom: 1px dashed #888; }
+        .words .meaning { padding: 5px 6px; min-height: 30px; border-bottom: 1px dashed #888; white-space: pre-line; }
         .words .answer { height: 32px; }
         .words td.empty { border: none; }
     </style>

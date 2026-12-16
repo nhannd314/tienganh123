@@ -35,6 +35,7 @@ use App\Http\Controllers\SlideDeckController;
 use App\Http\Controllers\VocabularyController;
 use App\Http\Controllers\VocabularyIndexController;
 use App\Http\Controllers\VocabularyReviewController;
+use App\Http\Controllers\VocabularyTestController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureLessonAccess;
 use App\Http\Middleware\EnsureLessonGamesUnlocked;
@@ -71,6 +72,9 @@ Route::get('/cau-mau/{sentenceSet:slug}/on-tap/{step}', SentenceSetReviewControl
     ->whereIn('step', ['7', '8', '9'])
     ->middleware('auth')
     ->name('sentences.review');
+Route::get('/kiem-tra-tu-vung', [VocabularyTestController::class, 'create'])->name('vocabulary-tests.create');
+// Each call renders PDFs, hence the rate limit.
+Route::post('/kiem-tra-tu-vung', [VocabularyTestController::class, 'store'])->middleware('throttle:20,1')->name('vocabulary-tests.store');
 Route::get('/de-thi/{exam:slug}', [ExamController::class, 'show'])->name('exams.show');
 Route::post('/de-thi/{exam:slug}/bat-dau', [ExamController::class, 'start'])->middleware('throttle:10,1')->name('exams.start');
 Route::get('/de-thi/{exam:slug}/lam-bai', [ExamController::class, 'take'])->name('exams.take');
@@ -179,6 +183,6 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('quan-tri/lessons/{lesso
     Route::delete('/{image}/audio/{audio}', [LessonImagesController::class, 'destroyAudio'])->name('audios.destroy');
 });
 
-// The class timetable: the month to edit for admins, the week of the latest classes for everyone else.
+// The class timetable: the month to edit for admins, the week before the current one for everyone else.
 Route::get('/schedule', [ClassScheduleController::class, 'index'])->name('admin.schedule.index');
 Route::put('/schedule', [ClassScheduleController::class, 'update'])->middleware(['auth', EnsureAdmin::class])->name('admin.schedule.update');
