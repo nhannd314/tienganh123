@@ -1,6 +1,7 @@
 {{--
-    The blank exam paper for print (DomPDF, see ExamController::pdf): the same numbering as exams/take, with no answers, no audio
-    and no options drawn from the answers. DejaVu Sans is used because it has the Vietnamese letters.
+    The blank exam paper for print (DomPDF, see DownloadExamPdfAction): the same numbering as exams/take, with no answers, no audio
+    and no options drawn from the answers. The meanings of a "meaning to word" group are laid out in a table, 4 per row, each
+    with an empty space under it for the English word. DejaVu Sans is used because it has the Vietnamese letters.
 --}}
 @php
     use App\Enums\ExamGroupType;
@@ -27,6 +28,12 @@
         .blank { display: inline-block; width: 110px; border-bottom: 1px solid #111; }
         .line { border-bottom: 1px solid #111; height: 20px; margin-top: 6px; }
         .passage { line-height: 2; white-space: pre-line; }
+        .words { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4px; }
+        .words tr { page-break-inside: avoid; }
+        .words td { width: 25%; border: 1px solid #111; vertical-align: top; padding: 0; }
+        .words .meaning { padding: 5px 6px; min-height: 30px; border-bottom: 1px dashed #888; }
+        .words .answer { height: 32px; }
+        .words td.empty { border: none; }
     </style>
 </head>
 <body>
@@ -67,6 +74,23 @@
                 </div>
             @endforeach
             @php($number += count($section['lines']))
+        @elseif ($group->type === ExamGroupType::MeaningToWord)
+            <table class="words">
+                @foreach (array_chunk($section['questions'], 4) as $row)
+                    <tr>
+                        @foreach ($row as $question)
+                            @php($number++)
+                            <td>
+                                <div class="meaning"><span class="number">{{ $number }}.</span> {{ $question['prompt'] }}</div>
+                                <div class="answer"></div>
+                            </td>
+                        @endforeach
+                        @for ($i = count($row); $i < 4; $i++)
+                            <td class="empty"></td>
+                        @endfor
+                    </tr>
+                @endforeach
+            </table>
         @else
             @foreach ($section['questions'] as $question)
                 @php($number++)

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Exams\Tables;
 
+use App\Filament\Resources\Exams\Actions\DownloadExamPdfAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -48,6 +49,7 @@ class ExamsTable
                     ->preload(),
             ])
             ->recordActions([
+                DownloadExamPdfAction::make()->label('PDF'),
                 EditAction::make(),
             ])
             ->toolbarActions([

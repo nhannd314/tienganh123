@@ -16,11 +16,11 @@ it('shows the month to edit to an admin and the read-only week to everyone else'
     $this->actingAs(User::factory()->admin()->create())->get('/schedule')->assertOk()->assertViewIs('admin.schedule.index');
 });
 
-it('shows the week of the latest classes, not the ones planned after this week', function () {
+it('shows the week before the current one', function () {
     $this->travelTo('2026-03-11');
-    [$old, $recent, $planned] = Classroom::factory()->count(3)->sequence(['name' => 'Old Class'], ['name' => 'Recent Class'], ['name' => 'Planned Class'])->create();
+    [$old, $recent, $current] = Classroom::factory()->count(3)->sequence(['name' => 'Old Class'], ['name' => 'Recent Class'], ['name' => 'Current Class'])->create();
 
-    foreach ([['2026-02-10', $old], ['2026-03-04', $recent], ['2026-03-25', $planned]] as [$date, $classroom]) {
+    foreach ([['2026-02-24', $old], ['2026-03-04', $recent], ['2026-03-10', $current]] as [$date, $classroom]) {
         ClassSession::factory()->create(['classroom_id' => $classroom->id, 'date' => $date, 'shift' => ClassShift::First, 'note' => 'Note of '.$classroom->name]);
     }
 
@@ -29,17 +29,18 @@ it('shows the week of the latest classes, not the ones planned after this week',
         ->assertSee('02/03 - 08/03/2026')
         ->assertSee('Recent Class')
         ->assertDontSee('Old Class')
-        ->assertDontSee('Planned Class')
+        ->assertDontSee('Current Class')
         ->assertDontSee('Note of Recent Class')
         ->assertDontSee('data-schedule-slot', false);
 
     $this->actingAs(User::factory()->admin()->create())->get('/schedule?month=2026-03')->assertSee('Note of Recent Class');
 });
 
-it('shows the current week when there is no class yet', function () {
+it('shows the week before the current one even when it has no class', function () {
     $this->travelTo('2026-03-11');
+    ClassSession::factory()->create(['date' => '2026-03-10', 'shift' => ClassShift::First]);
 
-    $this->get('/schedule')->assertOk()->assertSee('09/03 - 15/03/2026');
+    $this->get('/schedule')->assertOk()->assertSee('02/03 - 08/03/2026');
 });
 
 it('shows the classrooms scheduled in the requested month', function () {

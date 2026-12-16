@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * The class timetable (/schedule). An admin sees a month: one table per week (Monday to Sunday), a row per shift, and the classrooms that study
  * in each slot (one class per slot), with its note. Clicking a slot opens a dialog to choose the classroom and write the note (see
- * resources/js/class-schedule.js). Anyone else sees one read-only table, the week of the latest classes (see latestWeek).
+ * resources/js/class-schedule.js). Anyone else sees one read-only table, the week before the current one (see previousWeek).
  */
 class ClassScheduleController extends Controller
 {
@@ -59,7 +59,7 @@ class ClassScheduleController extends Controller
      */
     private function week(): View
     {
-        $first = $this->latestWeek();
+        $first = $this->previousWeek();
         $last = $first->endOfWeek(CarbonImmutable::SUNDAY);
 
         return view('schedule.week', [
@@ -77,16 +77,11 @@ class ClassScheduleController extends Controller
     }
 
     /**
-     * The Monday of the week of the latest class up to the end of this week, so classes planned ahead do not hide the week in
-     * progress; the current week when there is no class yet.
+     * The Monday of the week before the current one.
      */
-    private function latestWeek(): CarbonImmutable
+    private function previousWeek(): CarbonImmutable
     {
-        $latest = ClassSession::query()
-            ->whereDate('date', '<=', CarbonImmutable::now()->endOfWeek(CarbonImmutable::SUNDAY)->toDateString())
-            ->max('date');
-
-        return ($latest ? CarbonImmutable::parse($latest) : CarbonImmutable::now())->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
+        return CarbonImmutable::now()->startOfWeek(CarbonImmutable::MONDAY)->subWeek()->startOfDay();
     }
 
     /**

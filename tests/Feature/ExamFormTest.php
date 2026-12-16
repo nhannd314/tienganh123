@@ -4,6 +4,7 @@ use App\Enums\ExamGroupType;
 use App\Enums\ExamQuestionType;
 use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Exams\Pages\EditExam;
+use App\Filament\Resources\Exams\Pages\ListExams;
 use App\Filament\Resources\Exams\RelationManagers\AttemptsRelationManager;
 use App\Jobs\FetchWordIpa;
 use App\Jobs\GenerateSentenceAudio;
@@ -16,6 +17,8 @@ use App\Models\ExamQuestion;
 use App\Models\Sentence;
 use App\Models\User;
 use App\Models\Word;
+use App\Services\ExamPaper;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -193,6 +196,24 @@ it('downloads the blank paper of an exam as a PDF from the edit page', function 
     Livewire::test(EditExam::class, ['record' => $exam->getRouteKey()])
         ->callAction('pdf')
         ->assertFileDownloaded($exam->slug.'.pdf');
+
+    Livewire::test(ListExams::class)
+        ->callAction(TestAction::make('pdf')->table($exam))
+        ->assertFileDownloaded($exam->slug.'.pdf');
+});
+
+it('lays out the meanings of a meaning to word group 4 per row with an empty space for the word, without the words', function () {
+    $words = collect(['apple' => 'quả táo', 'cat' => 'con mèo', 'dog' => 'con chó', 'pen' => 'cái bút', 'book' => 'quyển sách'])
+        ->map(fn (string $meaning, string $word): Word => Word::factory()->create(['word' => $word, 'meanings' => [['pos' => 'noun', 'meaning' => $meaning]]]));
+    $group = ExamGroup::factory()->forWords(ExamGroupType::MeaningToWord, $words->values()->all())->create();
+
+    $html = view('exams.pdf', ['exam' => $group->exam, 'sections' => app(ExamPaper::class)->sections($group->exam)])->render();
+
+    expect(substr_count($html, '<tr>'))->toBe(2)
+        ->and(substr_count($html, 'class="answer"'))->toBe(5)
+        ->and(substr_count($html, 'class="empty"'))->toBe(3)
+        ->and($html)->toContain('(n) quả táo')->toContain('5.</span> (n) quyển sách')
+        ->not->toContain('apple')->not->toContain('book');
 });
 
 it('exports the selected results to Excel and shows the points of each group in a modal', function () {
