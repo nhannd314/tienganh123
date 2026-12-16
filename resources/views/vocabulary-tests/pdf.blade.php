@@ -18,9 +18,9 @@
         .words { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .words tr { page-break-inside: avoid; }
         .words td { width: 25%; border: 1px solid #111; padding: 5px 6px; vertical-align: top; }
-        .words .meaning td { background: #f2f2f2; white-space: pre-line; }
-        .words .answer td { height: 30px; font-weight: bold; vertical-align: middle; }
-        .words tr td.empty { border: none; background: #fff; }
+        .words .meaning td { white-space: pre-line; }
+        .words .answer td { height: 24px; font-weight: bold; vertical-align: middle; }
+        .words td.empty { border: none; }
         .number { font-weight: bold; }
     </style>
 </head>
