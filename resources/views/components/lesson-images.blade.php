@@ -2,7 +2,7 @@
     The pictures of a lesson (the lesson page, under the description) as a book as wide as the content of the page: two pictures
     side by side, each half of the width (one across the whole width on a narrow screen), in a rounded card like the other
     sections, with a shaded spine between the two pages and previous / next buttons on both sides to turn the pages. A spread
-    holding a single picture (an odd count) leaves a blank right page. Past the last pictures the next button opens `nextUrl` (the next lesson) when there is one. See the
+    holding a single picture (an odd count) leaves a blank right page. Past the last pictures the next button opens `nextUrl` (the next lesson) when there is one, and before the first ones the previous button opens `previousUrl` (the previous lesson). See the
     lesson book in resources/js/app.js.
 
     Every audio pinned on a picture is a round button at its point (fractions of the picture size); clicking it opens a player
@@ -13,12 +13,14 @@
 @props([
     'images',
     'title',
+    'previousUrl' => null,
     'nextUrl' => null,
 ])
 
 <section
     data-lesson-book
     data-flip-sound="{{ asset('audio/flipsound.ogg') }}"
+    @if ($previousUrl) data-previous-url="{{ $previousUrl }}" @endif
     @if ($nextUrl) data-next-url="{{ $nextUrl }}" @endif
     aria-label="Hình ảnh bài học"
     {{ $attributes->class(['flex flex-col gap-3 data-expanded:fixed data-expanded:inset-0 data-expanded:z-50 data-expanded:items-center data-expanded:justify-center data-expanded:overflow-hidden data-expanded:bg-surface-page data-expanded:p-4 data-expanded:has-[[data-lesson-image-player]:not([hidden])]:pb-20']) }}

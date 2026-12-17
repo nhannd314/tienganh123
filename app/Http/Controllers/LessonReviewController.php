@@ -456,9 +456,9 @@ class LessonReviewController extends Controller
     }
 
     /**
-     * Part 5 questions: the word to read, with its IPA (it may be heard first).
+     * Part 5 questions: the word to read, with its IPA and all its meanings (it may be heard first).
      *
-     * @return list<array{id: int, prompt: string, phonetic: string|null, audio: string|null}>
+     * @return list<array{id: int, prompt: string, phonetic: string|null, meaning: string, audio: string|null}>
      */
     private function pronunciationQuestions(Lesson $lesson): array
     {
@@ -466,6 +466,7 @@ class LessonReviewController extends Controller
             'id' => $word->id,
             'prompt' => $word->word,
             'phonetic' => $word->ipa_us,
+            'meaning' => $word->allMeaningsLabel(),
             'audio' => $word->random_audio_url,
         ])->all();
     }

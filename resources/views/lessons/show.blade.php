@@ -38,6 +38,7 @@
         <x-lesson-images
             :images="$lessonImages"
             :title="$lesson->title"
+            :previous-url="$previousLesson ? route('lessons.show', [$course, $previousLesson->unit, $previousLesson]) : null"
             :next-url="$nextLesson ? route('lessons.show', [$course, $nextLesson->unit, $nextLesson]) : null"
         />
     @endif

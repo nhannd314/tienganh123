@@ -273,7 +273,7 @@ it('shows the pictures as a book under the description, in order, with a pin at 
         ], false);
 });
 
-it('turns the last page of the book to the next lesson, when there is one', function () {
+it('turns past either end of the book to the neighbouring lesson, when there is one', function () {
     $course = Course::factory()->published()->create();
     $unit = Unit::factory()->for($course)->create();
     $lesson = Lesson::factory()->published()->for($unit)->create(['sort_order' => 1]);
@@ -281,8 +281,12 @@ it('turns the last page of the book to the next lesson, when there is one', func
     LessonImage::factory()->for($lesson)->create();
     LessonImage::factory()->for($next)->create();
 
-    $this->get(lessonUrl($lesson))->assertSee('data-next-url="'.lessonUrl($next).'"', false);
-    $this->get(lessonUrl($next))->assertSee('data-lesson-book', false)->assertDontSee('data-next-url', false);
+    $this->get(lessonUrl($lesson))
+        ->assertSee('data-next-url="'.lessonUrl($next).'"', false)
+        ->assertDontSee('data-previous-url', false);
+    $this->get(lessonUrl($next))
+        ->assertSee('data-previous-url="'.lessonUrl($lesson).'"', false)
+        ->assertDontSee('data-next-url', false);
 });
 
 it('has no book when the lesson has no picture', function () {

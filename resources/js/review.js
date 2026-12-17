@@ -179,6 +179,13 @@ function startReview(root) {
             ipaRow.hidden = !question.phonetic;
         }
 
+        // Part 5 also shows the meanings of the word it asks to read.
+        const meaning = prompt.querySelector('[data-prompt-meaning]');
+
+        if (meaning) {
+            meaning.textContent = question.meaning ?? '';
+        }
+
         prompt.querySelectorAll('[data-audio-button]').forEach((button) => {
             button.dataset.text = question.prompt;
 

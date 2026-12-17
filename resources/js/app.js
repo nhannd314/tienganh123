@@ -378,7 +378,8 @@ const BOOK_ZOOM_MAX = 3;
 const BOOK_ZOOM_STEP = 0.25;
 
 // Lesson book (x-lesson-images): the pictures two by two like an open book (one by one below 768px). The side buttons turn the
-// pages; past the last pictures the next button opens the next lesson (`data-next-url`), or is disabled when there is none.
+// pages; past the last pictures the next button opens the next lesson (`data-next-url`), and before the first ones the previous
+// button opens the previous lesson (`data-previous-url`). Either is disabled there when there is no such lesson.
 // A wide spread holding a single picture (an odd count) keeps it on the left page and shows a blank right page (`data-book-placeholder`).
 // Turning a page flips it over the spine (around the left edge when one by one), unless the reader asks for reduced motion.
 // Every turn plays the page sound (`data-flip-sound`).
@@ -395,7 +396,7 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
     const zoomInButton = book.querySelector('[data-book-zoom-in]');
     const zoomLevel = book.querySelector('[data-book-zoom-level]');
     const placeholder = book.querySelector('[data-book-placeholder]');
-    const { nextUrl, flipSound } = book.dataset;
+    const { previousUrl, nextUrl, flipSound } = book.dataset;
     const sound = new Audio(flipSound);
     const wide = window.matchMedia('(min-width: 768px)');
     const perSpread = () => (wide.matches ? 2 : 1);
@@ -553,7 +554,8 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
         }
 
         counter.textContent = last - first === 2 ? `${first + 1}–${last} / ${pages.length}` : `${first + 1} / ${pages.length}`;
-        previousButton.disabled = first === 0;
+        previousButton.disabled = first === 0 && !previousUrl;
+        previousButton.title = previousButton.ariaLabel = first === 0 && previousUrl ? 'Bài trước' : 'Trang trước';
         nextButton.disabled = isAtEnd() && !nextUrl;
         nextButton.title = nextButton.ariaLabel = isAtEnd() && nextUrl ? 'Bài tiếp theo' : 'Trang sau';
         fit();
@@ -692,7 +694,17 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
         }
     };
 
-    previousButton.addEventListener('click', () => turnTo(Math.max(0, first - perSpread())));
+    previousButton.addEventListener('click', () => {
+        if (first === 0) {
+            if (previousUrl) {
+                window.location.assign(previousUrl);
+            }
+
+            return;
+        }
+
+        turnTo(Math.max(0, first - perSpread()));
+    });
 
     nextButton.addEventListener('click', () => {
         if (isAtEnd()) {

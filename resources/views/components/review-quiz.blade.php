@@ -158,7 +158,7 @@
                             <div lang="en" data-prompt-word class="type-h1 text-balance tracking-tight text-fg-strong">{{ $firstQuestion['prompt'] }}</div>
                         </div>
                     @elseif (in_array($step, [1, 5], true))
-                        <x-word-prompt :word="$firstQuestion['prompt']" :phonetic="$firstQuestion['phonetic']" :replay="false" :listen="$step === 1" />
+                        <x-word-prompt :word="$firstQuestion['prompt']" :phonetic="$firstQuestion['phonetic']" :meaning="$firstQuestion['meaning'] ?? null" :replay="false" :listen="$step === 1" />
                     @elseif (in_array($step, [2, 4, 6, 8], true))
                         {{-- The meaning to find the word for; no listen button, it would give the answer away --}}
                         <div data-prompt-word class="type-h1 text-center text-balance whitespace-pre-line text-fg-strong">{{ $firstQuestion['prompt'] }}</div>

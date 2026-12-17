@@ -1,9 +1,10 @@
-{{-- Quiz question header: large listen button, the English word and its IPA with a small replay button. The data-prompt-* hooks let the review script swap the word. --}}
+{{-- Quiz question header: large listen button, the English word, its IPA with a small replay button and, when `meaning` is given, its meanings. The data-prompt-* hooks let the review script swap the word. --}}
 @props([
     'word',
     'phonetic' => null,
     'replay' => true,
     'listen' => false,
+    'meaning' => null,
 ])
 
 <div {{ $attributes->class(['flex items-center gap-5']) }}>
@@ -18,5 +19,9 @@
                 <x-audio-button size="sm" :text="$word" lang="en-US" />
             @endif
         </div>
+
+        @if ($meaning !== null)
+            <div data-prompt-meaning class="type-body-lg whitespace-pre-line text-fg-body">{{ $meaning }}</div>
+        @endif
     </div>
 </div>

@@ -56,7 +56,7 @@ it('renders the hero, features and footer', function () {
         ->assertSee('bằng tất cả niềm vui')
         ->assertSee(route('pages.show', 'huong-dan-hoc'), false)
         ->assertSee('Vì sao bạn sẽ thích Tiếng Anh Pro')
-        ->assertSee('Học tiếng Anh như này mà còn không học được nữa thì thôi!');
+        ->assertSee('Học tiếng Anh bằng tất cả niềm vui');
 });
 
 it('ranks the learners in the leaderboard by their total score over all the published lessons', function () {

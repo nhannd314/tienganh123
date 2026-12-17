@@ -575,7 +575,7 @@ describe('part 5: pronunciation', function () {
         foreach (reviewQuestions($response->getContent()) as $question) {
             $word = Word::find($question['id']);
 
-            expect($question)->toMatchArray(['prompt' => $word->word, 'phonetic' => $word->ipa_us]);
+            expect($question)->toMatchArray(['prompt' => $word->word, 'phonetic' => $word->ipa_us, 'meaning' => $word->allMeaningsLabel()]);
         }
     });
 

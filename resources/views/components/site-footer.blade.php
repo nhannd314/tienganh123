@@ -28,7 +28,7 @@
         <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-10 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
             <div class="flex flex-col gap-3">
                 <a href="{{ route('home') }}" aria-label="TiếngAnhPro — Trang chủ" class="self-start no-underline hover:no-underline"><x-logo :size="56" domain /></a>
-                <p class="type-body text-pretty text-fg-muted">Học tiếng Anh như này mà còn không học được nữa thì thôi!</p>
+                <p class="type-body text-pretty text-fg-muted">Học tiếng Anh bằng tất cả niềm vui</p>
                 <div class="flex flex-col gap-1">
                     @foreach ($contactLinks as $label => $href)
                         <a href="{{ $href }}" @if (str_starts_with($href, 'http')) target="_blank" rel="noopener" @endif class="type-body text-fg-body no-underline hover:text-fg-link hover:no-underline">{{ $label }}</a>
