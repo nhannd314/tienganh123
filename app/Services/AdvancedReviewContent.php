@@ -7,41 +7,11 @@ use App\Models\Sentence;
 use Illuminate\Support\Collection;
 
 /**
- * The content of the advanced parts of the lesson review (parts 7 to 11): the sentences of the lesson and the paragraphs of
+ * The content of the advanced parts of the lesson review (parts 8 to 11): the sentences of the lesson and the paragraphs of
  * its passage, as the questions are made from them and as the progress of the lesson counts them.
  */
 class AdvancedReviewContent
 {
-    /**
-     * The sentences of the lesson that have words marked with backticks, each cut into its text and the words to fill in.
-     *
-     * @return list<array{id: int, segments: list<array{text: string, isMarked: bool}>, translation: string|null}>
-     */
-    public function markedSentences(Lesson $lesson): array
-    {
-        return $this->markedSentencesOf($lesson->sentenceSet?->sentences ?? collect());
-    }
-
-    /**
-     * The sentences (at most `$limit`, all without one) that have words marked with backticks, each cut into its text and the words to fill in.
-     *
-     * @param  Collection<int, Sentence>  $sentences
-     * @return list<array{id: int, segments: list<array{text: string, isMarked: bool}>, translation: string|null}>
-     */
-    public function markedSentencesOf(Collection $sentences, ?int $limit = null): array
-    {
-        return $sentences
-            ->map(fn (Sentence $sentence): array => [
-                'id' => $sentence->id,
-                'segments' => Lesson::sentenceSegments($sentence->sentence),
-                'translation' => $sentence->translation,
-            ])
-            ->filter(fn (array $sentence): bool => collect($sentence['segments'])->contains('isMarked', true))
-            ->when($limit !== null, fn (Collection $marked): Collection => $marked->take($limit))
-            ->values()
-            ->all();
-    }
-
     /**
      * The sentences of the lesson to be written whole; part 8 shows their meaning, so
      * it needs a translation, part 9 only needs them to be heard.

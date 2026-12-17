@@ -38,9 +38,6 @@
 
         <x-lesson-sidebar :enroll-course="$enrollCourse" :progress="$progress" :top-learners="$topLearners" :shame-learners="$shameLearners" :learners-url="route('lessons.learners', [$course, $unit, $lesson])" :score="$standing['score'] ?? 0" :rank="$standing['rank'] ?? '—'" class="flex-[1_1_340px] gap-5">
             <x-slot:after-progress>
-                @if ($advancedUrl)
-                    <x-advanced-review-promo :href="$advancedUrl" />
-                @endif
                 <x-game-promo :href="route('lessons.games', [$course, $unit, $lesson])" />
             </x-slot:after-progress>
         </x-lesson-sidebar>

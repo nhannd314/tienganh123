@@ -841,34 +841,25 @@ function reviewLessonWithSentences(): Lesson
     return $lesson->fresh();
 }
 
-it('shows part 7 with the sentences that have marked words, split into text and words to fill in', function () {
+it('has no fill-in-the-sentence part', function () {
+    signIn();
     $lesson = reviewLessonWithSentences();
 
-    $response = $this->get(reviewUrl($lesson, 7))
-        ->assertOk()
-        ->assertSee('Điền từ còn thiếu vào câu nhé!')
-        ->assertSee('data-sentence-translation', false)
-        ->assertSee('data-check', false);
-
-    $questions = reviewQuestions($response->getContent());
-
-    expect($questions)->toHaveCount(1)
-        ->and($questions[0]['translation'])->toBe('Tôi có một quả táo và một quả lê.')
-        ->and(array_column(array_filter($questions[0]['segments'], fn (array $segment): bool => $segment['isMarked']), 'text'))->toBe(['apple', 'pear']);
+    $this->get(reviewUrl($lesson, 7))->assertRedirect(reviewUrl($lesson, 8));
+    $plainLesson = reviewLesson();
+    $this->get(reviewUrl($plainLesson, 7))->assertRedirect(reviewUrl($plainLesson, 1));
+    $this->postJson(reviewUrl($lesson, 7, 'lessons.review.store'), ['duration' => 20, 'answers' => []])->assertStatus(422);
 });
 
-it('shows only the tabs 7 to 10 on the advanced parts and 1 to 6 on the basic ones', function () {
+it('shows the basic and the advanced parts in the same tabs', function () {
     $lesson = reviewLessonWithSentences();
 
-    $this->get(reviewUrl($lesson, 7))
-        ->assertSee('Điền câu')
-        ->assertSee('Đọc câu')
-        ->assertSee(reviewUrl($lesson, 10), false)
-        ->assertDontSee('Trả lời nghĩa');
-
-    $this->get(reviewUrl($lesson, 1))
-        ->assertSee('Nhớ phát âm')
-        ->assertDontSee('Điền câu');
+    foreach ([1, 8] as $step) {
+        $this->get(reviewUrl($lesson, $step))
+            ->assertSee(reviewUrl($lesson, 1), false)
+            ->assertSee(reviewUrl($lesson, 10), false)
+            ->assertDontSee(reviewUrl($lesson, 11), false);
+    }
 });
 
 it('shows only the advanced parts the lesson has and goes straight to the first of them', function () {
@@ -877,65 +868,47 @@ it('shows only the advanced parts the lesson has and goes straight to the first 
 
     $this->get(reviewUrl($lesson, 7))->assertRedirect(reviewUrl($lesson, 11));
 
-    $this->get(reviewUrl($lesson, 11))
-        ->assertOk()
-        ->assertSee('Nghe đoạn văn')
-        ->assertSee('aria-label="Bước 11 trên 11: Nghe đoạn văn"', false)
-        ->assertDontSee('Điền câu')
-        ->assertDontSee(reviewUrl($lesson, 7), false)
-        ->assertDontSee(reviewUrl($lesson, 10), false);
+    foreach ([1, 11] as $step) {
+        $this->get(reviewUrl($lesson, $step))
+            ->assertOk()
+            ->assertSee('aria-label="Bước 10 trên 10: Nghe đoạn văn', false)
+            ->assertSee(reviewUrl($lesson, 6), false)
+            ->assertDontSee(reviewUrl($lesson, 7), false)
+            ->assertDontSee(reviewUrl($lesson, 10), false);
+    }
+});
 
-    $this->get(reviewUrl($lesson, 6))->assertSee(reviewUrl($lesson, 11), false);
+it('shows only the basic tabs when the lesson has no advanced part', function () {
+    $lesson = reviewLesson();
 
     $this->get(reviewUrl($lesson, 1))
-        ->assertSee(reviewUrl($lesson, 11), false)
+        ->assertOk()
+        ->assertSee(reviewUrl($lesson, 6), false)
         ->assertDontSee(reviewUrl($lesson, 7), false);
 });
 
-it('hides the advanced review promo when the lesson has no advanced part', function () {
-    $this->get(reviewUrl(reviewLesson(), 1))
-        ->assertOk()
-        ->assertDontSee('Ôn tập nâng cao');
-});
-
 it('tells the learner when the lesson has no sentences for the advanced parts', function () {
-    foreach ([7, 8, 9, 10, 11] as $step) {
+    foreach ([8, 9, 10, 11] as $step) {
         $this->get(reviewUrl(reviewLesson(), $step))
             ->assertOk()
             ->assertSee('Chưa có câu hỏi');
     }
 });
 
-it('grades part 7 on every marked word of the sentence, ignoring case', function () {
-    signIn();
-    $lesson = reviewLessonWithSentences();
-    $sentenceId = Sentence::query()->where('sentence', 'like', 'I have%')->value('id');
-
-    $this->postJson(reviewUrl($lesson, 7, 'lessons.review.store'), ['duration' => 20, 'answers' => [
-        ['word_id' => $sentenceId, 'selected' => 'Apple| pear'],
-    ]])
-        ->assertCreated()
-        ->assertJson(['total' => 1, 'correct' => 1]);
-
-    $this->postJson(reviewUrl($lesson, 7, 'lessons.review.store'), ['duration' => 20, 'answers' => [
-        ['word_id' => $sentenceId, 'selected' => 'apple|plum'],
-    ]])->assertJson(['total' => 1, 'correct' => 0]);
-});
-
 it('counts the advanced parts the lesson has questions for in its progress', function () {
     $user = signIn();
     $lesson = reviewLessonWithSentences();
 
-    expect($lesson->reviewSteps())->toBe([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-        ->and($lesson->reviewProgress($user))->toMatchArray(['parts' => 10, 'total' => 19, 'done' => 0, 'percent' => 0]);
+    expect($lesson->reviewSteps())->toBe([1, 2, 3, 4, 5, 6, 8, 9, 10])
+        ->and($lesson->reviewProgress($user))->toMatchArray(['parts' => 9, 'total' => 18, 'done' => 0, 'percent' => 0]);
 
-    LessonReview::factory()->for($lesson)->for($user)->create(['step' => 7, 'total' => 1, 'correct' => 1]);
+    LessonReview::factory()->for($lesson)->for($user)->create(['step' => 8, 'total' => 1, 'correct' => 1]);
     LessonReview::factory()->for($lesson)->for($user)->create(['step' => 10, 'total' => 2, 'correct' => 1, 'answers' => [
         ['word_id' => 1, 'selected' => '8', 'correct' => true],
         ['word_id' => 2, 'selected' => '4', 'correct' => false],
     ]]);
 
-    expect($lesson->reviewProgress($user))->toMatchArray(['done' => 3, 'correct' => 2, 'completedParts' => 1, 'percent' => 10, 'pronunciation' => 6.0, 'pronunciationWords' => 2]);
+    expect($lesson->reviewProgress($user))->toMatchArray(['done' => 3, 'correct' => 2, 'completedParts' => 1, 'percent' => 11, 'pronunciation' => 6.0, 'pronunciationWords' => 2]);
 });
 
 it('leaves out the advanced parts a lesson has nothing for', function () {
@@ -954,7 +927,7 @@ it('gives the course page the percent of a lesson over the parts that lesson has
 
     LessonReview::factory()->for($lesson)->for($user)->count(5)->sequence(fn ($sequence) => ['step' => $sequence->index + 1])->create(['total' => 10, 'correct' => 10]);
 
-    expect(Lesson::reviewPercentsFor($user, [$lesson->id])->all())->toBe([$lesson->id => 50]);
+    expect(Lesson::reviewPercentsFor($user, [$lesson->id])->all())->toBe([$lesson->id => 56]);
 });
 
 it('shows part 8 with the meaning of each sentence and the whole sentence to write', function () {

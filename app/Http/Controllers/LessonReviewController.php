@@ -27,26 +27,24 @@ class LessonReviewController extends Controller
 {
     /**
      * The parts that have questions so far: 1 (word → meaning), 2 (meaning → word), 3 (heard word → meaning),
-     * 4 (meaning → typed word), 5 (word → spoken, scored by Azure), 6 (meaning → spoken word, scored by Azure) and
-     * 7 (sentence with its marked words typed in) 8 (meaning of a sentence → the whole sentence typed), 9 (heard sentence → the whole sentence typed) and 10
+     * 4 (meaning → typed word), 5 (word → spoken, scored by Azure), 6 (meaning → spoken word, scored by Azure),
+     * 8 (meaning of a sentence → the whole sentence typed), 9 (heard sentence → the whole sentence typed) and 10
      * (sentence → read aloud, scored by Azure) and 11 (heard passage → its marked words typed in, all at once).
+     * There is no part 7 any more: the numbers of the later parts stay, as the saved reviews carry them.
      *
      * @var list<int>
      */
-    private const BUILT_STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    private const BUILT_STEPS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11];
 
     /**
-     * The first part of the advanced review (parts 7 to 10); the parts before it make the basic review. The tabs show one of the two groups.
+     * The first part of the advanced review (parts 8 to 11); the parts before it make the basic review, which every lesson has.
      */
-    private const ADVANCED_FIRST_STEP = 7;
+    private const ADVANCED_FIRST_STEP = 8;
 
     /**
-     * The sentence parts, where the questions are the sentences of the lesson and not its words: 7 fills in the marked
-     * words, 8 and 9 write the whole sentence (from its meaning, or after hearing it).
-     *
-     * @var list<int>
+     * The part the lesson review does not have: the parts after it are shown one number lower.
      */
-    private const SENTENCE_STEPS = [7, 8, 9];
+    private const SKIPPED_STEP = 7;
 
     /**
      * The parts that work on whole sentences: typed in 8 and 9, read aloud in 10.
@@ -59,11 +57,6 @@ class LessonReviewController extends Controller
      * The part where a sentence is read into the microphone: its scores are kept apart from those of the words of parts 5 and 6.
      */
     private const SENTENCE_READING_STEP = 10;
-
-    /**
-     * Joins the words typed into one sentence in the answer sent by the browser (see resources/js/review.js).
-     */
-    private const SENTENCE_BLANK_SEPARATOR = '|';
 
     /**
      * The parts where the word is read into the microphone and scored by Azure.
@@ -101,7 +94,7 @@ class LessonReviewController extends Controller
         ['title' => 'Điền từ tiếng Anh', 'hint' => 'Gõ từ tiếng Anh đúng vào các ô nhé!'],
         ['title' => 'Chấm điểm phát âm', 'hint' => 'Nghe mẫu, rồi bấm micro và đọc to từ này nhé!'],
         ['title' => 'Nhớ phát âm', 'hint' => 'Nhớ lại cách phát âm và chọn đáp án nhé!'],
-        ['title' => 'Điền câu', 'hint' => 'Điền từ còn thiếu vào câu nhé!'],
+        ['title' => '', 'hint' => ''], // Part 7, removed (see SKIPPED_STEP).
         ['title' => 'Viết câu', 'hint' => 'Đọc nghĩa rồi viết lại cả câu tiếng Anh nhé!'],
         ['title' => 'Nghe câu', 'hint' => 'Nghe thật kỹ rồi viết lại cả câu nhé!'],
         ['title' => 'Đọc câu', 'hint' => 'Nghe mẫu, rồi bấm micro và đọc to cả câu này nhé!'],
@@ -110,7 +103,8 @@ class LessonReviewController extends Controller
 
     /**
      * Show one part of the lesson review. Only the BUILT_STEPS have questions so far. An advanced part the lesson has
-     * nothing for redirects to the first advanced part it has (when it has one).
+     * nothing for redirects to the first advanced part it has (when it has one), and so does the SKIPPED_STEP, which
+     * falls back to part 1.
      */
     public function show(Course $course, Unit $unit, Lesson $lesson, int $step): View|RedirectResponse
     {
@@ -118,6 +112,10 @@ class LessonReviewController extends Controller
 
         $availableSteps = $lesson->reviewSteps();
         $advancedSteps = array_values(array_filter($availableSteps, fn (int $available): bool => $available >= self::ADVANCED_FIRST_STEP));
+
+        if ($step === self::SKIPPED_STEP) {
+            return redirect()->route('lessons.review.show', [$course, $unit, $lesson, $advancedSteps[0] ?? 1]);
+        }
 
         if ($step >= self::ADVANCED_FIRST_STEP && $advancedSteps !== [] && ! in_array($step, $advancedSteps, true)) {
             return redirect()->route('lessons.review.show', [$course, $unit, $lesson, $advancedSteps[0]]);
@@ -141,10 +139,9 @@ class LessonReviewController extends Controller
             'steps' => array_map(fn (int $tabStep): array => [
                 'label' => self::STEPS[$tabStep - 1]['title'],
                 'href' => route('lessons.review.show', [$course, $unit, $lesson, $tabStep]),
-                'number' => $tabStep,
+                'number' => $tabStep > self::SKIPPED_STEP ? $tabStep - 1 : $tabStep,
             ], $tabSteps),
             'completedSteps' => array_keys(array_filter($tabSteps, fn (int $tabStep): bool => in_array($tabStep - 1, $completedSteps, true))),
-            'advancedUrl' => $advancedSteps !== [] ? route('lessons.review.show', [$course, $unit, $lesson, $advancedSteps[0]]) : null,
             'progress' => auth()->user() ? $lesson->reviewProgress(auth()->user()) : null,
             'enrollCourse' => $course->needsEnrollmentBy(auth()->user()) ? $course : null,
             'canSave' => auth()->check(),
@@ -158,7 +155,6 @@ class LessonReviewController extends Controller
                 4 => $this->spellingQuestions($lesson),
                 5 => $this->pronunciationQuestions($lesson),
                 6 => $this->recallQuestions($lesson),
-                7 => app(SentenceQuestions::class)->fillIn(app(AdvancedReviewContent::class)->markedSentences($lesson)),
                 8 => app(SentenceQuestions::class)->write(app(AdvancedReviewContent::class)->writingSentences($lesson, true)),
                 9 => app(SentenceQuestions::class)->dictation(app(AdvancedReviewContent::class)->writingSentences($lesson, false)),
                 10 => $this->sentenceReadingQuestions($lesson),
@@ -184,11 +180,9 @@ class LessonReviewController extends Controller
         $this->ensurePublished($course, $unit, $lesson);
         abort_unless(in_array($step, self::BUILT_STEPS, true), 404);
 
-        $isSentencePart = in_array($step, self::SENTENCE_STEPS, true);
         $words = match (true) {
             $step === 11 => collect(app(AdvancedReviewContent::class)->passageBlanks($lesson))->map(fn (string $word, int $id): array => ['id' => $id, 'word' => $word])->keyBy('id'),
             in_array($step, self::WRITING_STEPS, true) => collect(app(AdvancedReviewContent::class)->writingSentences($lesson, $step === 8))->keyBy('id'),
-            $isSentencePart => collect(app(AdvancedReviewContent::class)->markedSentences($lesson))->keyBy('id'),
             default => $lesson->reviewWords()->keyBy('id'),
         };
         $answers = collect($request->validated('answers'));
@@ -199,7 +193,7 @@ class LessonReviewController extends Controller
 
         $scores = session($this->pronunciationKey($lesson, $step), []);
 
-        $graded = $answers->map(function (array $answer) use ($words, $step, $scores, $isSentencePart): array {
+        $graded = $answers->map(function (array $answer) use ($words, $step, $scores): array {
             if (in_array($step, self::PRONUNCIATION_STEPS, true)) {
                 $best = $scores[$answer['word_id']]['best'] ?? 0;
 
@@ -212,7 +206,6 @@ class LessonReviewController extends Controller
                 'correct' => match (true) {
                     in_array($step, self::WRITING_STEPS, true) => $this->normalizeSentence($words[$answer['word_id']]['sentence']) === $this->normalizeSentence($answer['selected']),
                     $step === 11 => $this->normalizeBlank($words[$answer['word_id']]['word']) === $this->normalizeBlank($answer['selected']),
-                    $isSentencePart => $this->isSentenceCorrect($words[$answer['word_id']], $answer['selected']),
                     default => $this->isCorrect($words[$answer['word_id']], $step, $answer['selected']),
                 },
             ];
@@ -330,21 +323,6 @@ class LessonReviewController extends Controller
     }
 
     /**
-     * Whether the words typed into a sentence (joined by SENTENCE_BLANK_SEPARATOR, in order) are all its marked words, in any case.
-     *
-     * @param  array{id: int, segments: list<array{text: string, isMarked: bool}>, translation: string|null}  $sentence
-     */
-    private function isSentenceCorrect(array $sentence, string $selected): bool
-    {
-        $expected = collect($sentence['segments'])->where('isMarked', true)->pluck('text')
-            ->map(fn (string $text): string => mb_strtolower(Str::squish($text)))
-            ->all();
-        $typed = array_map(fn (string $text): string => mb_strtolower(Str::squish($text)), explode(self::SENTENCE_BLANK_SEPARATOR, $selected));
-
-        return $typed === $expected;
-    }
-
-    /**
      * A word typed into a blank as it is compared: any case, one space between the words.
      */
     private function normalizeBlank(string $word): string
@@ -363,18 +341,19 @@ class LessonReviewController extends Controller
     }
 
     /**
-     * The parts shown as tabs: the basic parts together, or the advanced parts the lesson has (all of them when it has none, each telling it has no questions).
+     * The parts shown as tabs: the basic parts, then the advanced parts the lesson has. A lesson with none shows them all only
+     * when one of them is opened, each telling it has no questions.
      *
      * @param  list<int>  $advancedSteps
      * @return list<int>
      */
     private function tabSteps(int $step, array $advancedSteps): array
     {
-        if ($step < self::ADVANCED_FIRST_STEP) {
-            return range(1, self::ADVANCED_FIRST_STEP - 1);
+        if ($advancedSteps === [] && $step >= self::ADVANCED_FIRST_STEP) {
+            $advancedSteps = range(self::ADVANCED_FIRST_STEP, count(self::STEPS));
         }
 
-        return $advancedSteps !== [] ? $advancedSteps : range(self::ADVANCED_FIRST_STEP, count(self::STEPS));
+        return [...range(1, Lesson::REVIEW_PARTS), ...$advancedSteps];
     }
 
     /**

@@ -17,7 +17,7 @@ class SentenceSetReviewController extends Controller
      *
      * @var list<int>
      */
-    public const STEPS = [7, 8, 9];
+    public const STEPS = [8, 9];
 
     /**
      * Show one part of the review of a sentence set, for members (and admins) only. The answers are graded in the browser
@@ -45,7 +45,6 @@ class SentenceSetReviewController extends Controller
 
         $sentences = $sentenceSet->sentences;
         $questionsByStep = array_filter([
-            7 => $sentenceQuestions->fillIn($content->markedSentencesOf($sentences)),
             8 => $sentenceQuestions->write($content->writingSentencesOf($sentences, true)),
             9 => $sentenceQuestions->dictation($content->writingSentencesOf($sentences, false)),
         ]);
@@ -67,7 +66,8 @@ class SentenceSetReviewController extends Controller
             'steps' => array_map(fn (int $tabStep): array => [
                 'label' => LessonReviewController::STEPS[$tabStep - 1]['title'],
                 'href' => route('sentences.review', [$sentenceSet, $tabStep]),
-                'number' => $tabStep,
+                // Numbered as in the lesson review, which leaves part 7 out.
+                'number' => $tabStep - 1,
             ], $availableSteps),
             'questions' => $questionsByStep[$step],
             'nextUrl' => $nextStep !== null ? route('sentences.review', [$sentenceSet, $nextStep]) : null,

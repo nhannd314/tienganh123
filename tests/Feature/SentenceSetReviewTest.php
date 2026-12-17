@@ -46,23 +46,24 @@ it('tells a signed-in user without a running membership that the review is for m
         ->assertDontSee('data-review-config', false);
 });
 
-it('asks a member to fill in the marked words of every sentence that has some, without saving the answers', function () {
+it('asks a member the sentences of the set, without saving the answers', function () {
     $set = reviewSentenceSet(array_map(fn (int $number): array => ['sentence' => "I eat `apple` {$number}.", 'translation' => "Tôi ăn táo {$number}."], range(1, 12)));
 
     $response = $this->actingAs(User::factory()->member()->create())
-        ->get(route('sentences.review', [$set, 7]))
+        ->get(route('sentences.review', [$set, 8]))
         ->assertOk()
         ->assertSeeInOrder(['Trang chủ', 'Câu mẫu', 'Bộ câu về trái cây', 'Ôn tập'])
-        ->assertSee('Điền từ còn thiếu vào câu nhé!')
-        ->assertSeeInOrder(['Điền câu', 'Viết câu', 'Nghe câu'])
-        ->assertSee(route('sentences.review', [$set, 8]), false);
+        ->assertSee('Đọc nghĩa rồi viết lại cả câu tiếng Anh nhé!')
+        ->assertDontSee('Điền câu')
+        ->assertSeeInOrder(['Viết câu', 'Nghe câu'])
+        ->assertSee(route('sentences.review', [$set, 9]), false);
 
     $config = sentenceReviewConfig($response->getContent());
 
     expect($config['questions'])->toHaveCount(12)
         ->and($config['canSave'])->toBeFalse()
         ->and($config['submitUrl'])->toBeNull()
-        ->and($config['mode'])->toBe('sentence');
+        ->and($config['mode'])->toBe('write');
 });
 
 it('asks the sentences that have a meaning in part 8 and every sentence in part 9', function () {
@@ -102,7 +103,7 @@ it('shows the sidebar of the sentence set page beside the review, without the re
         ->assertDontSee('Ôn tập nhanh ở câu mẫu');
 });
 
-it('has no part outside parts 7 to 9', function () {
+it('has no part outside parts 8 and 9', function () {
     $this->actingAs(User::factory()->member()->create())
         ->get('/cau-mau/'.reviewSentenceSet([['sentence' => 'Water is cold.']])->slug.'/on-tap/1')
         ->assertNotFound();
@@ -112,5 +113,5 @@ it('links the sentence set page to its review at the bottom of the sidebar', fun
     $set = reviewSentenceSet([['sentence' => 'Water is cold.']]);
 
     $this->get(route('sentences.show', $set))
-        ->assertSeeInOrder(['<aside', 'Bộ câu cùng chủ đề', 'Ôn tập câu mẫu', 'Ôn tập nhanh ở câu mẫu không lưu kết quả', route('sentences.review', [$set, 7]), 'Ôn tập nhanh', '</aside>'], false);
+        ->assertSeeInOrder(['<aside', 'Bộ câu cùng chủ đề', 'Ôn tập câu mẫu', 'Ôn tập nhanh ở câu mẫu không lưu kết quả', route('sentences.review', [$set, 8]), 'Ôn tập nhanh', '</aside>'], false);
 });

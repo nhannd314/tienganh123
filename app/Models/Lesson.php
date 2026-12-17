@@ -42,7 +42,7 @@ class Lesson extends Model
 
     /**
      * Parts of the basic lesson review, which every lesson has, and the most questions one part asks. The advanced parts
-     * (7 to 11) count in the progress of a lesson only when it has what they are made of (see reviewSteps).
+     * (8 to 11) count in the progress of a lesson only when it has what they are made of (see reviewSteps).
      */
     public const REVIEW_PARTS = 6;
 
@@ -212,7 +212,7 @@ class Lesson extends Model
 
     /**
      * The parts the review of this lesson has: the basic ones, and each advanced part the lesson has questions for
-     * (7: sentences with marked words, 8: sentences with a translation, 9 and 10: sentences, 11: a passage with marked words).
+     * (8: sentences with a translation, 9 and 10: sentences, 11: a passage with marked words).
      *
      * @return list<int>
      */
@@ -233,7 +233,6 @@ class Lesson extends Model
         $content = app(AdvancedReviewContent::class);
         $sentences = count($content->writingSentences($this, false));
         $counts = array_fill_keys(range(1, self::REVIEW_PARTS), $withWords ? $this->reviewWords()->count() : 0) + array_filter([
-            7 => count($content->markedSentences($this)),
             8 => count($content->writingSentences($this, true)),
             9 => $sentences,
             10 => $sentences,

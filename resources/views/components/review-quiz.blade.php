@@ -37,7 +37,6 @@
         'mode' => match ($step) {
             4 => 'spell',
             5, 6, 10 => 'speak',
-            7 => 'sentence',
             11 => 'passage',
             8, 9 => 'write',
             default => 'choice',
@@ -66,7 +65,7 @@
     </div>
 
     <div class="overflow-x-auto border-b border-line-subtle px-6 py-5 sm:px-8">
-        <x-step-tabs :steps="$steps" :active="$activeTab" :completed="$completedSteps" label="Các phần ôn tập" :class="count($steps) > 4 ? 'min-w-136' : 'min-w-96'" />
+        <x-step-tabs :steps="$steps" :active="$activeTab" :completed="$completedSteps" label="Các phần ôn tập" :class="match (true) { count($steps) > 6 => 'min-w-192', count($steps) > 4 => 'min-w-136', default => 'min-w-96' }" />
     </div>
 
     @if (! $isBuilt)
@@ -152,12 +151,6 @@
                                 @endforeach
                             </div>
                         </div>
-                    @elseif ($step === 7)
-                        {{-- The sentence with an input in place of each marked word, and its meaning under it; filled in by review.js --}}
-                        <div class="flex w-full flex-col items-center gap-3 text-center">
-                            <p data-sentence lang="en" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-3 type-h1 text-fg-strong"></p>
-                            <p data-sentence-translation class="type-body-lg text-fg-muted"></p>
-                        </div>
                     @elseif ($step === 10)
                         {{-- The sentence to read, with a listen button for the model reading --}}
                         <div class="flex items-center gap-5">
@@ -208,7 +201,7 @@
                         >
                         <x-button size="lg" icon-left="check" data-check>Kiểm tra</x-button>
                     </div>
-                @elseif (in_array($step, [7, 11], true))
+                @elseif ($step === 11)
                     <div class="flex justify-center">
                         <x-button size="lg" icon-left="check" data-check>Kiểm tra</x-button>
                     </div>
@@ -245,7 +238,6 @@
         <template data-tpl="answer-correct"><x-answer-card state="correct" :indicator="false" class="min-h-22! rounded-lg! border-3! border-success! px-5! py-4!"><span data-text class="whitespace-pre-line"></span></x-answer-card></template>
         <template data-tpl="answer-wrong"><x-answer-card state="wrong" :indicator="false" class="min-h-22! rounded-lg! border-3! border-danger! px-5! py-4!"><span data-text class="whitespace-pre-line"></span></x-answer-card></template>
         <template data-tpl="letter"><input type="text" data-letter autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="size-13 rounded-lg border-3 border-line-default bg-surface-card text-center type-h1 text-fg-strong outline-none transition-interactive focus:border-primary focus:shadow-focus disabled:cursor-default sm:size-18"></template>
-        <template data-tpl="blank"><input type="text" data-blank autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="h-14 min-w-20 rounded-lg border-3 border-line-default bg-surface-card px-3 text-center text-fg-strong outline-none transition-interactive focus:border-primary focus:shadow-focus disabled:cursor-default sm:h-16"></template>
         <template data-tpl="letter-fixed"><span class="flex h-13 w-5 items-center justify-center type-h1 text-fg-muted sm:h-18"></span></template>
         <template data-tpl="alert-speak-low"><p class="text-center type-label-lg text-warning-text">Cố lên, lần sau sẽ tốt hơn!</p></template>
         <template data-tpl="alert-success"><p class="text-center type-label-lg text-success-text">Chính xác! Bạn giỏi quá!</p></template>

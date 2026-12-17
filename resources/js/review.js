@@ -1,13 +1,12 @@
 /*
  * Lesson review quiz (part 1: word → meaning, part 2: meaning → word, part 3: heard word → meaning, part 4: meaning →
- * typed word, part 5: word → spoken and scored out of 10 by Azure on the server (part 10 the same for a whole sentence), parts 7 and 11: a sentence or paragraph with its marked
+ * typed word, part 5: word → spoken and scored out of 10 by Azure on the server (part 10 the same for a whole sentence), part 11: a passage with its marked
  * words typed into inputs). Loaded only by
  * resources/views/lessons/review.blade.php.
  *
  * Questions come from the server as JSON. In the `choice` mode an answer is graded the moment it is picked; in the
- * `spell` mode the word is typed into one box per letter and graded as soon as every box is filled; in the `sentence`
- * mode every marked word of the sentence is an input, graded when "Kiểm tra" is pressed; the `write` mode (part 8) has the
- * whole sentence typed into one box the same way (part 9 after hearing it); the `passage` mode (part 11) shows the whole
+ * `spell` mode the word is typed into one box per letter and graded as soon as every box is filled; the `write` mode (part 8) has the
+ * whole sentence typed into one box, graded when "Kiểm tra" is pressed (part 9 after hearing it); the `passage` mode (part 11) shows the whole
  * passage with an input for each of its words and grades them all at once. The next question follows after
  * `autoAdvanceMs`, and the results are sent to the server once, after the last question has been answered. A sound
  * tells a right answer from a wrong one, the same in every part.
@@ -26,7 +25,23 @@ const SAVE_RETRY_MS = 2000;
 const root = document.querySelector('[data-review]');
 
 if (root) {
+    showCurrentTab(root);
     startReview(root);
+}
+
+/* The tabs are wider than a phone: scroll them sideways so the part being played is in view. */
+function showCurrentTab(root) {
+    const tab = root.querySelector('[aria-current="step"]');
+    const scroller = tab?.closest('.overflow-x-auto');
+
+    if (!scroller) {
+        return;
+    }
+
+    const tabBox = tab.getBoundingClientRect();
+    const scrollerBox = scroller.getBoundingClientRect();
+
+    scroller.scrollLeft += tabBox.left - scrollerBox.left - (scrollerBox.width - tabBox.width) / 2;
 }
 
 function startReview(root) {
@@ -37,8 +52,6 @@ function startReview(root) {
 
     const answersBox = root.querySelector('[data-answers]');
     const slotsBox = root.querySelector('[data-slots]');
-    const sentenceBox = root.querySelector('[data-sentence]');
-    const translationBox = root.querySelector('[data-sentence-translation]');
     const checkButton = root.querySelector('[data-check]');
     const writeInput = root.querySelector('[data-write]');
     const recordButton = root.querySelector('[data-record]');
@@ -194,12 +207,6 @@ function startReview(root) {
 
         if (mode === 'spell') {
             renderSlots(question.word);
-
-            return;
-        }
-
-        if (mode === 'sentence') {
-            renderSentence(question);
 
             return;
         }
@@ -372,79 +379,7 @@ function startReview(root) {
         showAlert(isCorrect, question.word);
     };
 
-    // Sentence mode: the text of the sentence with an input in place of each marked word. The words typed are joined by `|`,
-    // as LessonReviewController expects, and graded like there: ignoring case and extra spaces.
-    const blankInputs = () => [...sentenceBox.querySelectorAll('[data-blank]')];
     const normalize = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase();
-
-    const renderSentence = (question) => {
-        sentenceBox.replaceChildren(
-            ...question.segments.map((segment) => {
-                if (!segment.isMarked) {
-                    const text = document.createElement('span');
-
-                    text.className = 'whitespace-pre-wrap';
-                    text.textContent = segment.text;
-
-                    return text;
-                }
-
-                const input = template('blank');
-
-                input.size = Math.max([...segment.text].length, 3);
-                input.setAttribute('aria-label', 'Từ cần điền');
-
-                return input;
-            }),
-        );
-        translationBox.textContent = question.translation ?? '';
-        translationBox.hidden = !question.translation;
-        checkButton.disabled = false;
-
-        const inputs = blankInputs();
-
-        inputs.forEach((input, index) => {
-            input.addEventListener('keydown', (event) => {
-                if (event.key !== 'Enter') {
-                    return;
-                }
-
-                event.preventDefault();
-
-                if (inputs[index + 1]) {
-                    inputs[index + 1].focus();
-                } else {
-                    checkSentence();
-                }
-            });
-        });
-
-        inputs[0]?.focus({ preventScroll: true });
-    };
-
-    const checkSentence = () => {
-        if (state.answers[state.index] || state.finished) {
-            return;
-        }
-
-        const question = questions[state.index];
-        const expected = question.segments.filter((segment) => segment.isMarked).map((segment) => segment.text);
-        const inputs = blankInputs();
-        let isCorrect = true;
-
-        inputs.forEach((input, index) => {
-            const isRight = normalize(input.value) === normalize(expected[index]);
-
-            isCorrect &&= isRight;
-            input.disabled = true;
-            input.classList.remove('border-line-default');
-            input.classList.add(...(isRight ? ['border-success', 'bg-success-bg', 'text-success-text'] : ['border-danger', 'bg-danger-bg', 'text-danger-text']));
-        });
-
-        checkButton.disabled = true;
-        record(question, inputs.map((input) => input.value).join('|'), isCorrect);
-        showAlert(isCorrect, expected.join(', '));
-    };
 
     // Passage mode (part 11): the whole passage is on the page with an input for each word; "Kiểm tra" grades them all at once and
     // the graded passage stays on the page, with the right word beside each wrong one, under the summary.
@@ -772,7 +707,7 @@ function startReview(root) {
 
     document.querySelectorAll('[data-review-restart]').forEach((button) => button.addEventListener('click', restart));
     recordButton?.addEventListener('click', toggleRecording);
-    checkButton?.addEventListener('click', { write: checkWrite, passage: checkPassage }[mode] ?? checkSentence);
+    checkButton?.addEventListener('click', mode === 'passage' ? checkPassage : checkWrite);
     writeInput?.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
             event.preventDefault();

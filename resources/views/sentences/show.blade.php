@@ -32,7 +32,7 @@
 
         <x-sentence-set-sidebar :sidebar="$sidebar" class="flex-[1_1_360px] group-data-[sidebar-hidden]/layout:hidden">
             {{-- The review starts at the first part the set has sentences for --}}
-            <x-quick-review title="Ôn tập câu mẫu" source="câu mẫu" :href="route('sentences.review', [$sentenceSet, 7])" />
+            <x-quick-review title="Ôn tập câu mẫu" source="câu mẫu" :href="route('sentences.review', [$sentenceSet, 8])" />
         </x-sentence-set-sidebar>
     </div>
 
