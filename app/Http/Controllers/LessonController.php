@@ -45,7 +45,6 @@ class LessonController extends Controller
             'course' => $course,
             'unit' => $unit,
             'lesson' => $lesson,
-            'lessonNumber' => $position['number'],
             'previousLesson' => $position['previous'],
             'nextLesson' => $position['next'],
             'words' => $words,

@@ -50,7 +50,7 @@ function shameCard(TestResponse $response): string
     return Str::before(Str::after($response->getContent(), 'BXH xấu hổ'), '</ol>');
 }
 
-function lessonUrl(Lesson $lesson, string $name = 'lessons.show'): string
+function shameBoardLessonUrl(Lesson $lesson, string $name = 'lessons.show'): string
 {
     return route($name, [$lesson->unit->course, $lesson->unit, $lesson, ...($name === 'lessons.review.show' ? [1] : [])]);
 }
@@ -63,7 +63,7 @@ it('lists the learners under 30% progress, the furthest behind first, once 50% o
         ['ChuaHoc1', null, 0], ['ChuaHoc2', null, 0], ['ChuaHoc3', null, 0],
     ]);
 
-    $response = $this->get(lessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
+    $response = $this->get(shameBoardLessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
     $names = ['ChuaHoc3', 'ChuaHoc2', 'ChuaHoc1', 'ZeroRow', 'Cham20', 'Cham90'];
     $positions = array_map(fn (string $name): int|false => mb_strpos(shameCard($response), $name), $names);
 
@@ -77,13 +77,13 @@ it('is open to everyone: a guest, a learner without a classroom and a learner of
     classmates(Classroom::factory()->create(), $lesson, [['Gioi', 100, 100], ['ChamLop1', 5, 10]]);
     $other = classmates(Classroom::factory()->create(), $lesson, [['GioiLop2', 100, 100]]);
 
-    $this->get(lessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
+    $this->get(shameBoardLessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
 
     $this->actingAs(User::factory()->create(['classroom_id' => null]));
-    expect(shameCard($this->get(lessonUrl($lesson))->assertOk()))->toContain('ChamLop1');
+    expect(shameCard($this->get(shameBoardLessonUrl($lesson))->assertOk()))->toContain('ChamLop1');
 
     $this->actingAs($other['GioiLop2']);
-    expect(shameCard($this->get(lessonUrl($lesson))->assertOk()))->toContain('ChamLop1');
+    expect(shameCard($this->get(shameBoardLessonUrl($lesson))->assertOk()))->toContain('ChamLop1');
 });
 
 it('shows nothing while fewer than 50% of every class started the lesson', function () {
@@ -93,7 +93,7 @@ it('shows nothing while fewer than 50% of every class started the lesson', funct
         ['Cham1', null, 0], ['Cham2', null, 0], ['Cham3', null, 0], ['Cham4', null, 0], ['Cham5', null, 0], ['Cham6', null, 0],
     ]);
 
-    $this->get(lessonUrl($lesson))->assertOk()->assertDontSee('BXH xấu hổ');
+    $this->get(shameBoardLessonUrl($lesson))->assertOk()->assertDontSee('BXH xấu hổ');
 });
 
 it('judges each classroom on its own and leaves out admins and learners without a classroom', function () {
@@ -104,7 +104,7 @@ it('judges each classroom on its own and leaves out admins and learners without 
     User::factory()->admin()->create(['name' => 'QuanTriVien', 'classroom_id' => $classroom->id]);
     User::factory()->create(['name' => 'KhongCoLop', 'classroom_id' => null]);
 
-    $response = $this->get(lessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
+    $response = $this->get(shameBoardLessonUrl($lesson))->assertOk()->assertSee('BXH xấu hổ');
 
     expect(shameCard($response))->toContain('ChamLopDu')->toContain($classroom->name)
         ->not->toContain('ChuaHocA')
@@ -118,7 +118,7 @@ it('shows the shame board on the review page too', function () {
 
     $this->actingAs($class['Gioi']);
 
-    $this->get(lessonUrl($lesson, 'lessons.review.show'))->assertOk()->assertSee('BXH xấu hổ')->assertSee('Cham');
+    $this->get(shameBoardLessonUrl($lesson, 'lessons.review.show'))->assertOk()->assertSee('BXH xấu hổ')->assertSee('Cham');
 });
 
 it('puts the classroom label next to the learners of the top 10, the leaderboard and the lesson results', function () {
@@ -128,7 +128,7 @@ it('puts the classroom label next to the learners of the top 10, the leaderboard
     $loner = User::factory()->create(['name' => 'KhongCoLopNao', 'classroom_id' => null]);
     $lesson->scores()->create(['user_id' => $loner->id, 'score' => 100, 'percent' => 50]);
 
-    $top = $this->get(lessonUrl($lesson))->assertOk()->assertSee('Lop Hoa Mai');
+    $top = $this->get(shameBoardLessonUrl($lesson))->assertOk()->assertSee('Lop Hoa Mai');
 
     expect(Str::after($top->getContent(), 'Top 10 bài học này'))->toContain('HocSinhGioi')->toContain('KhongCoLopNao');
     $this->get(route('lessons.learners', [$lesson->unit->course, $lesson->unit, $lesson]))->assertOk()->assertSee('Lop Hoa Mai');

@@ -546,7 +546,7 @@ it('embeds a YouTube video block of the content', function () {
         ->assertSee('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', false);
 });
 
-it('shows the lesson number, its unit and links to the previous and next lessons', function () {
+it('shows the lesson title without a number, its unit and links to the previous and next lessons', function () {
     $course = Course::factory()->published()->create();
     $unitOne = Unit::factory()->for($course)->create(['title' => 'Unit Một', 'sort_order' => 1]);
     $unitTwo = Unit::factory()->for($course)->create(['title' => 'Unit Hai', 'sort_order' => 2]);
@@ -556,11 +556,14 @@ it('shows the lesson number, its unit and links to the previous and next lessons
 
     $this->get(lessonUrl($second))
         ->assertOk()
-        ->assertSeeText('2. Bài giữa')
+        ->assertSeeText('Bài giữa')
+        ->assertDontSeeText('2. Bài giữa')
         ->assertSee('Unit Một')
         ->assertSee(lessonUrl($first))
         ->assertSee(lessonUrl($third))
-        ->assertSeeText('3. Bài cuối');
+        ->assertSeeText('Bài cuối')
+        ->assertDontSeeText('1. Bài đầu')
+        ->assertDontSeeText('3. Bài cuối');
 
     $this->get(lessonUrl($first))->assertOk()->assertDontSee('Bài trước');
     $this->get(lessonUrl($third))->assertOk()->assertDontSee('Bài sau');

@@ -22,8 +22,8 @@
     {{-- Lesson header --}}
     <section class="flex flex-col items-start gap-4">
         <div class="flex flex-col gap-2">
-            <h1 class="type-page-title tracking-tight text-balance text-fg-strong">{{ $lessonNumber ? $lessonNumber.'. ' : '' }}{{ $lesson->title }}</h1>
-            <p class="type-label text-fg-muted">{{ $unit->title }}</p>
+            <p class="type-label-lg text-fg-muted">{{ $unit->title }}</p>
+            <h1 class="type-page-title tracking-tight text-balance text-fg-strong">{{ $lesson->title }}</h1>
         </div>
         @if (filled(trim(strip_tags($descriptionHtml))))
             <div class="max-w-200 type-body-lg text-pretty text-fg-body [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_strong]:text-fg-strong [&_ul]:list-disc [&_ul]:pl-5">{!! $descriptionHtml !!}</div>
@@ -152,7 +152,7 @@
                             <x-icon name="arrow-left" class="shrink-0 text-primary" />
                             <span class="flex min-w-0 flex-col">
                                 <span class="type-label text-fg-muted">Bài trước</span>
-                                <span class="truncate type-label-lg text-fg-strong">{{ $lessonNumber - 1 }}. {{ $previousLesson->title }}</span>
+                                <span class="truncate type-label-lg text-fg-strong">{{ $previousLesson->title }}</span>
                             </span>
                         </a>
                     @else
@@ -163,7 +163,7 @@
                         <a href="{{ route('lessons.show', [$course, $nextLesson->unit, $nextLesson]) }}" class="flex min-w-0 items-center justify-end gap-3 rounded-lg border border-line-subtle bg-surface-card p-4 text-right text-inherit no-underline shadow-xs transition-interactive hover:border-line-hover hover:text-inherit hover:no-underline hover:shadow-card">
                             <span class="flex min-w-0 flex-col">
                                 <span class="type-label text-fg-muted">Bài sau</span>
-                                <span class="truncate type-label-lg text-fg-strong">{{ $lessonNumber + 1 }}. {{ $nextLesson->title }}</span>
+                                <span class="truncate type-label-lg text-fg-strong">{{ $nextLesson->title }}</span>
                             </span>
                             <x-icon name="arrow-right" class="shrink-0 text-primary" />
                         </a>
