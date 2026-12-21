@@ -7,6 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateClassScheduleSlotRequest;
 use App\Models\Classroom;
 use App\Models\ClassSession;
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Unit;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +18,9 @@ use Illuminate\Http\Request;
 
 /**
  * The class timetable (/schedule). An admin sees a month: one table per week (Monday to Sunday), a row per shift, and the classrooms that study
- * in each slot (one class per slot), with its note. Clicking a slot opens a dialog to choose the classroom and write the note (see
- * resources/js/class-schedule.js). Anyone else sees one read-only table, the week before the current one (see previousWeek).
+ * in each slot (one class per slot), with its note and homework. Clicking a slot opens a dialog to choose the classroom, write the note and give the homework (see
+ * resources/js/class-schedule.js). A signed-in user of a class sees two read-only tables, last week and this week, with the
+ * slots, notes and homework of their class only (see week); a guest is sent to sign in.
  */
 class ClassScheduleController extends Controller
 {
@@ -24,10 +29,16 @@ class ClassScheduleController extends Controller
      */
     public const FEE_PER_SHIFT = 35_000;
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        if (! $request->user()?->isAdmin()) {
-            return $this->week();
+        $user = $request->user();
+
+        if ($user === null) {
+            return redirect()->guest(route('login'));
+        }
+
+        if (! $user->isAdmin()) {
+            return $this->week($user);
         }
 
         $month = $this->resolveMonth($request->query('month'));
@@ -35,7 +46,7 @@ class ClassScheduleController extends Controller
         $last = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
 
         $scheduledSessions = ClassSession::query()
-            ->with('classroom')
+            ->with(['classroom', 'lesson.unit.course'])
             ->whereDate('date', '>=', $first->toDateString())
             ->whereDate('date', '<=', $last->toDateString())
             ->get()
@@ -51,25 +62,60 @@ class ClassScheduleController extends Controller
             'shiftCounts' => $this->shiftCountsOf($month),
             'feePerShift' => self::FEE_PER_SHIFT,
             'shifts' => ClassShift::cases(),
+            'homeworkCourses' => $this->homeworkCourses($scheduledSessions->pluck('lesson_id')->filter()->unique()->values()->all()),
         ]);
     }
 
     /**
-     * The read-only timetable of one week for the visitors who are not admins.
+     * The courses, units and lessons the homework lesson is chosen from: the published lessons, plus those already given in
+     * the sessions shown, so saving a slot again never loses its lesson. Units and courses left without a lesson are skipped.
+     *
+     * @param  list<int>  $givenLessonIds
+     * @return list<array{id: int, title: string, units: list<array{id: int, title: string, lessons: list<array{id: int, title: string}>}>}>
      */
-    private function week(): View
+    private function homeworkCourses(array $givenLessonIds): array
     {
-        $first = $this->previousWeek();
-        $last = $first->endOfWeek(CarbonImmutable::SUNDAY);
+        return Course::query()
+            ->orderBy('sort_order')
+            ->with(['units.lessons' => fn ($query) => $query->where(fn ($query) => $query->published()->orWhereIn('lessons.id', $givenLessonIds))])
+            ->get()
+            ->map(fn (Course $course): array => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'units' => $course->units
+                    ->filter(fn (Unit $unit): bool => $unit->lessons->isNotEmpty())
+                    ->map(fn (Unit $unit): array => [
+                        'id' => $unit->id,
+                        'title' => $unit->title,
+                        'lessons' => $unit->lessons->map(fn (Lesson $lesson): array => ['id' => $lesson->id, 'title' => $lesson->title])->values()->all(),
+                    ])
+                    ->values()
+                    ->all(),
+            ])
+            ->filter(fn (array $course): bool => $course['units'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The read-only timetable of the class of a user who is not an admin: last week and this week, Monday to Sunday. A user
+     * without a class is only told so.
+     */
+    private function week(User $user): View
+    {
+        $thisMonday = CarbonImmutable::now()->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
+        $weeks = collect(['Tuần trước' => $thisMonday->subWeek(), 'Tuần này' => $thisMonday])
+            ->map(fn (CarbonImmutable $monday): array => collect(range(0, 6))->map(fn (int $offset): CarbonImmutable => $monday->addDays($offset))->all())
+            ->all();
 
         return view('schedule.week', [
-            'first' => $first,
-            'last' => $last,
-            'days' => collect(range(0, 6))->map(fn (int $offset): CarbonImmutable => $first->addDays($offset)),
+            'hasClassroom' => $user->classroom_id !== null,
+            'weeks' => $user->classroom_id === null ? [] : $weeks,
             'scheduledSessions' => ClassSession::query()
-                ->with('classroom')
-                ->whereDate('date', '>=', $first->toDateString())
-                ->whereDate('date', '<=', $last->toDateString())
+                ->with(['classroom', 'lesson.unit.course'])
+                ->where('classroom_id', $user->classroom_id)
+                ->whereDate('date', '>=', $thisMonday->subWeek()->toDateString())
+                ->whereDate('date', '<=', $thisMonday->endOfWeek(CarbonImmutable::SUNDAY)->toDateString())
                 ->get()
                 ->keyBy(fn (ClassSession $session): string => $session->date->toDateString().'|'.$session->shift->value),
             'shifts' => ClassShift::cases(),
@@ -77,15 +123,7 @@ class ClassScheduleController extends Controller
     }
 
     /**
-     * The Monday of the week before the current one.
-     */
-    private function previousWeek(): CarbonImmutable
-    {
-        return CarbonImmutable::now()->startOfWeek(CarbonImmutable::MONDAY)->subWeek()->startOfDay();
-    }
-
-    /**
-     * Set the classroom of one slot (a slot holds one class at most) with its note; no classroom empties the slot.
+     * Set the classroom of one slot (a slot holds one class at most) with its note and homework; no classroom empties the slot.
      */
     public function update(UpdateClassScheduleSlotRequest $request): RedirectResponse
     {
@@ -93,6 +131,8 @@ class ClassScheduleController extends Controller
         $shift = (int) $request->validated('shift');
         $classroomId = $request->validated('classroom_id');
         $note = $request->validated('note');
+        $homework = $request->validated('homework');
+        $lessonId = $request->validated('lesson_id');
 
         $slot = ClassSession::query()->whereDate('date', $date)->where('shift', $shift);
 
@@ -101,7 +141,12 @@ class ClassScheduleController extends Controller
         } else {
             $session = $slot->first() ?? new ClassSession(['date' => $date, 'shift' => $shift]);
 
-            $session->fill(['classroom_id' => (int) $classroomId, 'note' => filled($note) ? trim($note) : null])->save();
+            $session->fill([
+                'classroom_id' => (int) $classroomId,
+                'note' => filled($note) ? trim($note) : null,
+                'homework' => filled($homework) ? trim($homework) : null,
+                'lesson_id' => filled($lessonId) ? (int) $lessonId : null,
+            ])->save();
         }
 
         return redirect()->route('admin.schedule.index', ['month' => substr($date, 0, 7)])->with('status', 'Đã lưu lịch học.');

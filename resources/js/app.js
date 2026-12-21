@@ -396,6 +396,7 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
     const zoomInButton = book.querySelector('[data-book-zoom-in]');
     const zoomLevel = book.querySelector('[data-book-zoom-level]');
     const placeholder = book.querySelector('[data-book-placeholder]');
+    const toolbar = book.querySelector('[data-book-toolbar]');
     const { previousUrl, nextUrl, flipSound } = book.dataset;
     const sound = new Audio(flipSound);
     const wide = window.matchMedia('(min-width: 768px)');
@@ -477,7 +478,7 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
         viewport.addEventListener('lostpointercapture', stop, { once: true });
     });
 
-    // Enlarged, the book is as wide as the screen allows while its tallest visible picture still fits the height.
+    // Enlarged, the book is as wide as the screen allows while its tallest visible picture still fits the height left above the toolbar.
     const fit = () => {
         if (!isExpanded()) {
             card.style.width = '';
@@ -488,7 +489,7 @@ document.querySelectorAll('[data-lesson-book]').forEach((book) => {
 
         const style = getComputedStyle(book);
         const width = book.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const height = book.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const height = book.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - toolbar.offsetHeight - parseFloat(style.rowGap);
         const ratios = pages
             .filter((page) => !page.hidden)
             .map((page) => page.querySelector('img'))

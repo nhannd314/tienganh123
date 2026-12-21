@@ -131,6 +131,17 @@ function startReview(root) {
         document.querySelector('[data-ring-value]').textContent = String(progress.percent);
         document.querySelector('[data-ring]').setAttribute('aria-label', `Hoàn thành ${progress.percent}%`);
         ring.setAttribute('stroke-dashoffset', String(Number(ring.dataset.circumference) * (1 - progress.percent / 100)));
+        // The same color steps as x-progress-ring.
+        const text = document.querySelector('[data-ring-text]');
+        [
+            ['secondary', progress.percent < 60],
+            ['warning', progress.percent >= 60 && progress.percent < 80],
+            ['success', progress.percent >= 80 && progress.percent < 90],
+            ['primary', progress.percent >= 90],
+        ].forEach(([color, isCurrent]) => {
+            ring.classList.toggle(`stroke-${color}`, isCurrent);
+            text.classList.toggle(`text-${color}`, isCurrent);
+        });
     };
 
     const renderTimer = () => {

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['classroom_id', 'date', 'shift', 'note'])]
+#[Fillable(['classroom_id', 'date', 'shift', 'note', 'homework', 'lesson_id'])]
 class ClassSession extends Model
 {
     /** @use HasFactory<ClassSessionFactory> */
@@ -32,5 +32,15 @@ class ClassSession extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * The lesson given as homework, if any.
+     *
+     * @return BelongsTo<Lesson, $this>
+     */
+    public function lesson(): BelongsTo
+    {
+        return $this->belongsTo(Lesson::class);
     }
 }

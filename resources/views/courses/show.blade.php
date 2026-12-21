@@ -58,7 +58,7 @@
         {{-- Units --}}
         <section class="flex min-w-0 flex-[999_1_640px] flex-col gap-8">
             @php
-                $statusLabels = ['done' => 'Hoàn thành', 'doing' => 'Đang học', 'todo' => 'Chưa học'];
+                $statusLabels = ['done' => 'Hoàn thành', 'todo' => 'Chưa học'];
             @endphp
             @forelse ($units as $unit)
                 <div class="flex flex-col gap-4">
@@ -73,6 +73,7 @@
                         @foreach ($unit['lessons'] as $lesson)
                             @php
                                 $status = $lesson['status'];
+                                $statusLabel = $status === 'doing' ? "Đã học {$lesson['progress']}%" : $statusLabels[$status];
                                 $isLocked = $lesson['access'] === 'locked' && $status === 'todo';
                                 $actionIcon = match (true) {
                                     $status === 'done' => 'check',
@@ -99,7 +100,8 @@
                                                 'font-semibold',
                                                 'text-success-text' => $status === 'done',
                                                 'text-primary-text' => $status === 'doing',
-                                            ])>{{ $statusLabels[$status] }}</span>
+                                                'text-secondary-text' => $status === 'todo',
+                                            ])>{{ $statusLabel }}</span>
                                         </span>
                                         @if ($status === 'doing')
                                             <span class="block max-w-50 pt-1">
@@ -114,7 +116,7 @@
                                         'bg-surface-page text-fg-muted hover:text-secondary' => $isLocked,
                                         'bg-primary-bg text-primary' => $status !== 'done' && ! $isLocked,
                                     ])>
-                                        <x-icon :name="$actionIcon" :label="$isLocked ? 'Cần đăng ký khóa học' : $statusLabels[$status]" />
+                                        <x-icon :name="$actionIcon" :label="$isLocked ? 'Cần đăng ký khóa học' : $statusLabel" />
                                     </span>
                                 </a>
                             </li>

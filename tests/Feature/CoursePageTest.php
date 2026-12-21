@@ -214,7 +214,7 @@ it('shows the share of parts passed from 80%, as the lesson sidebar does, only o
     expect($reviewed->reviewProgress($user)['percent'])->toBe(50);
 
     $response = $this->actingAs($user)->get(route('courses.show', $course))
-        ->assertSeeInOrder(['Reviewed lesson', 'Đang học', 'aria-valuenow="50"', 'New lesson', 'Chưa học'], false);
+        ->assertSeeInOrder(['Reviewed lesson', 'Đã học 50%', 'aria-valuenow="50"', 'New lesson', 'Chưa học'], false);
 
     expect(substr_count($response->getContent(), 'role="progressbar"'))->toBe(1);
 

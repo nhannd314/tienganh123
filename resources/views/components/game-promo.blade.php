@@ -1,4 +1,4 @@
-{{-- White card inviting the learner to play a word game: the pitch on a soft secondary panel, then the play button. `href` is where the game starts. --}}
+{{-- White card inviting the learner to play a word game: the pitch on a soft secondary panel, then the play button. `href` is where the game starts. The card is switched off for now: remove `hidden` to bring it back. --}}
 @props([
     'href',
 ])
@@ -7,7 +7,7 @@
     $benefits = ['Vừa chơi vừa học', 'Tăng tốc độ phản xạ', 'Tăng tốc độ đánh máy'];
 @endphp
 
-<div {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card']) }}>
+<div hidden {{ $attributes->class(['flex flex-col gap-5 rounded-lg bg-surface-card p-6 shadow-card']) }}>
     <div class="flex flex-col gap-5 rounded-md bg-secondary-bg p-5">
         <div class="flex items-center gap-3">
             <x-icon name="gamepad-2" size="lg" class="text-secondary" />

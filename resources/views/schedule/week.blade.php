@@ -3,15 +3,22 @@
     $periods = collect($shifts)->groupBy(fn (\App\Enums\ClassShift $shift): string => $shift->getPeriodLabel());
 @endphp
 
-<x-layouts.app title="Lịch học" main-class="flex flex-col gap-6 pt-6 pb-10">
+<x-layouts.app title="Lịch học và bài tập" main-class="flex flex-col gap-6 pt-6 pb-10">
     <x-slot:header>
         <x-site-header />
     </x-slot:header>
 
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <h1 class="type-h1 text-fg-strong">Lịch học · {{ $first->format('d/m') }} - {{ $last->format('d/m/Y') }}</h1>
+        <h1 class="type-h1 text-fg-strong">Lịch học và bài tập của {{ auth()->user()->name }}</h1>
 
-        <section class="rounded-lg bg-surface-card p-6 shadow-card">
+        @unless ($hasClassroom)
+            <x-alert tone="info">Bạn chưa được xếp lớp nên chưa có lịch học.</x-alert>
+        @endunless
+
+        @foreach ($weeks as $weekLabel => $days)
+        <section class="flex flex-col gap-4 rounded-lg bg-surface-card p-6 shadow-card">
+            <h2 class="type-h3 text-fg-strong">{{ $weekLabel }} · {{ $days[0]->format('d/m') }} - {{ $days[6]->format('d/m/Y') }}</h2>
+
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[48rem] table-fixed border-collapse">
                     <colgroup>
@@ -46,10 +53,35 @@
                                         <div class="text-[0.7rem] font-normal text-fg-muted">{{ $shift->getTimeRange() }}</div>
                                     </th>
                                     @foreach ($days as $day)
-                                        @php($session = $scheduledSessions->get($day->toDateString().'|'.$shift->value))
-                                        <td class="h-11 border border-line-strong bg-white px-1 py-0.5 text-center align-middle">
+                                        @php $session = $scheduledSessions->get($day->toDateString().'|'.$shift->value); @endphp
+                                        <td class="h-11 border border-line-strong bg-white p-0 text-center align-middle">
                                             @if ($session)
-                                                <span class="inline-block max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 align-middle type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                @php
+                                                    $lesson = $session->lesson;
+                                                    $hasDetails = filled($session->note) || filled($session->homework) || $lesson !== null;
+                                                    $isLessonOpen = $lesson?->is_published && $lesson->unit?->course?->is_published;
+                                                    $slotTitle = $shift->getLabel().' · '.$day->format('d/m/Y');
+                                                @endphp
+                                                @if ($hasDetails)
+                                                    {{-- Opens x-schedule-view-dialog (see resources/js/class-schedule.js); the lesson links to its page only once it is published. --}}
+                                                    <button
+                                                        type="button"
+                                                        data-schedule-view-button
+                                                        data-title="{{ $slotTitle }}"
+                                                        data-classroom-name="{{ $session->classroom->name }}"
+                                                        data-note="{{ $session->note }}"
+                                                        data-homework="{{ $session->homework }}"
+                                                        data-lesson-title="{{ $lesson ? implode(' · ', array_filter([$lesson->unit?->course?->title, $lesson->unit?->title, $lesson->title])) : '' }}"
+                                                        data-lesson-url="{{ $isLessonOpen ? route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]) : '' }}"
+                                                        aria-label="Xem ghi chú và bài tập: {{ $session->classroom->name }}, {{ $slotTitle }}"
+                                                        class="relative flex h-full min-h-11 w-full cursor-pointer items-center justify-center px-1 py-0.5 transition-interactive hover:bg-ink-50"
+                                                    >
+                                                        <span class="max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                        <span class="absolute top-1 right-1 size-2 rounded-full bg-primary" aria-hidden="true"></span>
+                                                    </button>
+                                                @else
+                                                    <span class="inline-block max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 align-middle type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
+                                                @endif
                                             @endif
                                         </td>
                                     @endforeach
@@ -60,7 +92,12 @@
                 </table>
             </div>
         </section>
+        @endforeach
     </div>
+
+    <x-schedule-view-dialog />
+
+    @vite('resources/js/class-schedule.js')
 
     <x-slot:footer>
         <x-site-footer />

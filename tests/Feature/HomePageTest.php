@@ -75,7 +75,7 @@ it('ranks the learners in the leaderboard by their total score over all the publ
     $lessons[1]->scores()->create(['user_id' => $runnerUp->id, 'score' => 60, 'percent' => 100]);
     $draftLesson->scores()->create(['user_id' => $runnerUp->id, 'score' => 9000, 'percent' => 100]);
 
-    $this->get(route('home'))
+    $this->get(route('courses.index'))
         ->assertSee('id="leaderboard" hidden', false)
         ->assertSee('Top 10 học sinh điểm cao nhất')
         ->assertSeeInOrder(['Nhà vua', 'Học Sinh Giỏi', '1240', 'Thái sư', 'Học Sinh Khá', '60'])
@@ -86,7 +86,13 @@ it('shows an empty leaderboard when nobody has scored', function () {
     Lesson::factory()->published()->for(Unit::factory()->for(Course::factory()->published()))->create()
         ->scores()->create(['user_id' => User::factory()->create()->id, 'score' => 0, 'percent' => 0]);
 
-    $this->get(route('home'))->assertSee('Chưa có học sinh nào ghi điểm.');
+    $this->get(route('courses.index'))->assertSee('Chưa có học sinh nào ghi điểm.');
+});
+
+it('does not show the leaderboard on the home page', function () {
+    $this->get(route('home'))
+        ->assertDontSee('data-toggle="leaderboard"', false)
+        ->assertDontSee('id="leaderboard"', false);
 });
 
 it('shows 5 random flashcards with a picture as buttons that play their audio', function () {

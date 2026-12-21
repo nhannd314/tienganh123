@@ -82,6 +82,8 @@
                                                     data-title="{{ $shift->getLabel() }} · {{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}"
                                                     data-classroom="{{ $session?->classroom_id }}"
                                                     data-note="{{ $session?->note }}"
+                                                    data-homework="{{ $session?->homework }}"
+                                                    data-lesson="{{ $session?->lesson_id }}"
                                                     @class([
                                                         'relative flex h-full min-h-11 w-full flex-col justify-center gap-1 px-1 py-0.5 text-center transition-interactive',
                                                         'cursor-pointer bg-white hover:bg-ink-50' => $day['inMonth'],
@@ -92,7 +94,7 @@
                                                 >
                                                     @if ($session)
                                                         <span class="max-w-full min-w-[70px] self-center truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
-                                                        @if (filled($session->note))
+                                                        @if (filled($session->note) || filled($session->homework) || $session->lesson_id)
                                                             <span class="absolute top-1 right-1 size-2 rounded-full bg-primary" aria-hidden="true"></span>
                                                         @endif
                                                     @endif
@@ -146,16 +148,7 @@
         </div>
     </div>
 
-    {{-- Note of the hovered or focused slot; resources/js/class-schedule.js fills and positions it --}}
-    <div
-        id="schedule-note-popover"
-        popover="manual"
-        role="tooltip"
-        data-schedule-note-popover
-        class="pointer-events-none inset-auto m-0 max-w-64 rounded-sm border border-line-default bg-surface-card px-3 py-2 type-body-sm break-words whitespace-pre-line text-fg-body shadow-raised"
-    ></div>
-
-    <dialog data-schedule-dialog class="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
+    <dialog data-schedule-dialog data-courses='@json($homeworkCourses)' class="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
         <form method="POST" action="{{ route('admin.schedule.update') }}" class="flex flex-col gap-4 p-6">
             @csrf
             @method('PUT')
@@ -186,6 +179,24 @@
                     class="type-body rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50"
                 >
             </label>
+
+            <label class="grid gap-2">
+                <span class="type-label text-fg-body">Bài tập về nhà</span>
+                <textarea name="homework" rows="3" maxlength="2000" data-schedule-homework class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50"></textarea>
+            </label>
+
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 type-label text-fg-body">Bài học cần làm</legend>
+                <select data-schedule-course aria-label="Khóa học" class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50">
+                    <option value="">— Chọn khóa học —</option>
+                </select>
+                <select data-schedule-unit aria-label="Unit" class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50">
+                    <option value="">— Chọn unit —</option>
+                </select>
+                <select name="lesson_id" data-schedule-lesson aria-label="Bài học" class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50">
+                    <option value="">— Chọn bài học —</option>
+                </select>
+            </fieldset>
 
             <div class="flex justify-end gap-3">
                 <x-button type="button" variant="outline" data-schedule-cancel>Hủy</x-button>

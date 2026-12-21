@@ -12,6 +12,8 @@
     // The site header and footer are on every page unless a page passes its own (a `header`/`footer` slot) or hides them
     // (the exam paper, where nothing should lead the learner away).
     'hideChrome' => false,
+    // A page without the BXH button and its panel (the home page).
+    'hideLeaderboard' => false,
 ])
 
 @php
@@ -84,7 +86,9 @@
             @endisset
         @endunless
 
-        <x-leaderboard />
+        @unless ($hideLeaderboard)
+            <x-leaderboard />
+        @endunless
         @unless ($focusMode)
             <x-learners-now />
             <x-achievement-toast />

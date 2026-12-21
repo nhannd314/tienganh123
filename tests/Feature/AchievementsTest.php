@@ -102,7 +102,7 @@ it('announces a learner who climbs the BXH, and refreshes the cached BXH at once
     $lesson->scores()->create(['user_id' => $leader->id, 'score' => 1, 'percent' => 10]);
     $climber = User::factory()->create(['name' => 'Bùi Gia Anh']);
 
-    $this->get(route('home'))->assertDontSee('Bùi Gia Anh');
+    $this->get(route('courses.index'))->assertDontSee('Bùi Gia Anh');
 
     $this->actingAs($climber);
     sendReviewPart($lesson, 2);
@@ -113,7 +113,7 @@ it('announces a learner who climbs the BXH, and refreshes the cached BXH at once
         && $event->name === 'Bùi Gia Anh'
         && $event->message === 'vừa leo lên hạng 1 BXH'
         && $event->value === number_format($points, 0, ',', '.').' điểm');
-    $this->get(route('home'))->assertSeeInOrder(['Nhà vua', 'Bùi Gia Anh', 'Thái sư', 'Học Sinh Giỏi']);
+    $this->get(route('courses.index'))->assertSeeInOrder(['Nhà vua', 'Bùi Gia Anh', 'Thái sư', 'Học Sinh Giỏi']);
 
     sendReviewPart($lesson, 2);
 
@@ -132,20 +132,20 @@ it('announces a climb of the BXH even when its cache has expired', function () {
 it('keeps the BXH for 5 minutes when it is not refreshed by a new best score', function () {
     $lesson = achievementLesson();
 
-    $this->get(route('home'))->assertSee('Chưa có học sinh nào ghi điểm.');
+    $this->get(route('courses.index'))->assertSee('Chưa có học sinh nào ghi điểm.');
 
     $lesson->scores()->create(['user_id' => User::factory()->create(['name' => 'Học Sinh Giỏi'])->id, 'score' => 50, 'percent' => 100]);
 
-    $this->get(route('home'))->assertDontSee('Học Sinh Giỏi');
+    $this->get(route('courses.index'))->assertDontSee('Học Sinh Giỏi');
 
     $this->travel(5)->minutes();
     $this->travel(1)->second();
 
-    $this->get(route('home'))->assertSee('Học Sinh Giỏi');
+    $this->get(route('courses.index'))->assertSee('Học Sinh Giỏi');
 });
 
 it('shows the achievement toasts and the leaderboard on every page', function (string $route) {
     $this->get(route($route))
         ->assertSee('data-achievement-toasts', false)
         ->assertSee('data-toggle="leaderboard"', false);
-})->with(['home', 'courses.index']);
+})->with(['courses.index']);

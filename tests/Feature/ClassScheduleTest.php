@@ -3,44 +3,62 @@
 use App\Enums\ClassShift;
 use App\Models\Classroom;
 use App\Models\ClassSession;
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('shows the month to edit to an admin and the read-only week to everyone else', function () {
-    $this->get('/schedule')->assertOk()->assertViewIs('schedule.week');
+/**
+ * A signed-up user who belongs to the class (a new one when none is given).
+ */
+function classMember(?Classroom $classroom = null): User
+{
+    return User::factory()->create(['classroom_id' => ($classroom ?? Classroom::factory()->create())->id]);
+}
 
-    $this->actingAs(User::factory()->create())->get('/schedule')->assertOk()->assertViewIs('schedule.week');
+it('shows the month to edit to an admin, the two weeks to a user of a class and sends a guest to sign in', function () {
+    $this->get('/schedule')->assertRedirect(route('login'));
+
+    $this->actingAs(classMember())->get('/schedule')->assertOk()->assertViewIs('schedule.week');
 
     $this->actingAs(User::factory()->admin()->create())->get('/schedule')->assertOk()->assertViewIs('admin.schedule.index');
 });
 
-it('shows the week before the current one', function () {
-    $this->travelTo('2026-03-11');
-    [$old, $recent, $current] = Classroom::factory()->count(3)->sequence(['name' => 'Old Class'], ['name' => 'Recent Class'], ['name' => 'Current Class'])->create();
+it('shows no timetable to a user without a class', function () {
+    ClassSession::factory()->create(['date' => now()->toDateString(), 'shift' => ClassShift::First]);
 
-    foreach ([['2026-02-24', $old], ['2026-03-04', $recent], ['2026-03-10', $current]] as [$date, $classroom]) {
-        ClassSession::factory()->create(['classroom_id' => $classroom->id, 'date' => $date, 'shift' => ClassShift::First, 'note' => 'Note of '.$classroom->name]);
-    }
-
-    $this->get('/schedule')
+    $this->actingAs(User::factory()->create())->get('/schedule')
         ->assertOk()
-        ->assertSee('02/03 - 08/03/2026')
-        ->assertSee('Recent Class')
-        ->assertDontSee('Old Class')
-        ->assertDontSee('Current Class')
-        ->assertDontSee('Note of Recent Class')
-        ->assertDontSee('data-schedule-slot', false);
-
-    $this->actingAs(User::factory()->admin()->create())->get('/schedule?month=2026-03')->assertSee('Note of Recent Class');
+        ->assertSee('Bạn chưa được xếp lớp')
+        ->assertDontSee('<table', false);
 });
 
-it('shows the week before the current one even when it has no class', function () {
+it('shows the class of the user last week and this week with its notes, homework and lessons', function () {
     $this->travelTo('2026-03-11');
-    ClassSession::factory()->create(['date' => '2026-03-10', 'shift' => ClassShift::First]);
+    [$own, $other] = Classroom::factory()->count(2)->sequence(['name' => 'Own Class'], ['name' => 'Other Class'])->create();
+    $lesson = Lesson::factory()->published()->for(Unit::factory()->for(Course::factory()->published()))->create(['title' => 'Homework Lesson']);
 
-    $this->get('/schedule')->assertOk()->assertSee('02/03 - 08/03/2026');
+    foreach ([['2026-02-24', $own, 'Too old'], ['2026-03-04', $own, 'Last week'], ['2026-03-10', $own, 'This week'], ['2026-03-11', $other, 'Not mine']] as [$date, $classroom, $note]) {
+        ClassSession::factory()->create(['classroom_id' => $classroom->id, 'date' => $date, 'shift' => ClassShift::First, 'note' => $note.' note', 'homework' => $note.' homework', 'lesson_id' => $lesson->id]);
+    }
+
+    $this->actingAs(classMember($own))->get('/schedule')
+        ->assertOk()
+        ->assertSeeInOrder(['Tuần trước', '02/03 - 08/03/2026', 'Last week note', 'Last week homework', 'Homework Lesson', 'Tuần này', '09/03 - 15/03/2026', 'This week note', 'This week homework'])
+        ->assertSee(route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]), false)
+        ->assertDontSee('Too old')
+        ->assertDontSee('Not mine')
+        ->assertDontSee('Other Class')
+        ->assertDontSee('data-schedule-slot', false);
+});
+
+it('shows both weeks even when the class has no session', function () {
+    $this->travelTo('2026-03-11');
+
+    $this->actingAs(classMember())->get('/schedule')->assertOk()->assertSee('02/03 - 08/03/2026')->assertSee('09/03 - 15/03/2026')->assertDontSee('data-schedule-view-button', false);
 });
 
 it('shows the classrooms scheduled in the requested month', function () {
@@ -134,7 +152,27 @@ it('counts the shifts of each classroom in the days of the month only', function
 });
 
 it('shows the hours of each shift', function () {
-    $this->get('/schedule')->assertOk()->assertSeeInOrder(['Ca 1', '7h30 - 9h30', 'Ca 2', '9h30 - 11h30', 'Ca 3', '14h - 16h', 'Ca 4', '16h30 - 18h30', 'Ca 5', '19h30 - 21h30']);
+    $this->actingAs(classMember())->get('/schedule')->assertOk()->assertSeeInOrder(['Ca 1', '7h30 - 9h30', 'Ca 2', '9h30 - 11h30', 'Ca 3', '14h - 16h', 'Ca 4', '16h30 - 18h30', 'Ca 5', '19h30 - 21h30']);
 
     $this->actingAs(User::factory()->admin()->create())->get('/schedule')->assertSee('7h30 - 9h30')->assertSee('19h30 - 21h30');
+});
+
+it('saves the homework of a slot and offers its lessons by course and unit', function () {
+    $classroom = Classroom::factory()->create();
+    $unit = Unit::factory()->for(Course::factory()->published())->create();
+    $lesson = Lesson::factory()->published()->for($unit)->create();
+    Lesson::factory()->for($unit)->create();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put('/schedule', ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id, 'homework' => ' Viết 5 câu ', 'lesson_id' => $lesson->id])
+        ->assertSessionHasNoErrors();
+
+    expect(ClassSession::query()->sole())
+        ->homework->toBe('Viết 5 câu')
+        ->lesson_id->toBe($lesson->id);
+
+    $courses = $this->get('/schedule?month=2026-03')->assertOk()->assertSee('Bài tập về nhà')->viewData('homeworkCourses');
+
+    expect($courses[0]['units'][0]['lessons'])->toHaveCount(1)
+        ->and($courses[0]['units'][0]['lessons'][0]['id'])->toBe($lesson->id);
 });

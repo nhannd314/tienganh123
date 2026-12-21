@@ -137,9 +137,33 @@
             @endif
 
             {{-- Review --}}
-            <x-tip-card title="Mẹo để nhớ bài tốt hơn" class="gap-4">
-                <div class="flex flex-col items-start gap-4">
-                    <p class="type-body text-fg-body">Nghe và đọc từ vựng hoặc flashcard nhiều lần, sau đó đọc lại bài hội thoại và cố gắng nhớ nghĩa, hiểu câu.</p>
+            <x-tip-card title="Cách ôn tập hiệu quả, nhớ bài" class="gap-4">
+                <div class="flex flex-col items-start gap-4 type-body text-fg-body">
+                    <ol class="flex list-decimal flex-col gap-2 pl-5">
+                        <li>Đọc qua từ mới 1 lượt và cố gắng nhớ từ, nhớ phát âm.</li>
+                        <li>Bấm nghe cả audio giọng Anh-Anh và Anh-Mỹ (không khác nhau nhiều).</li>
+                        <li>
+                            Bấm vào nút tai nghe
+                            {{-- A picture of the "Nghe và đọc theo" button of the vocabulary table. --}}
+                            <span role="img" aria-label="Nghe và đọc theo" class="mx-1 inline-flex size-8 items-center justify-center rounded-md border border-primary-border bg-surface-card align-middle text-primary shadow-[0_2px_0_var(--color-primary-border)]">
+                                <x-icon name="headphones" />
+                            </span>
+                            ở bảng từ vựng, nghe và đọc theo. Nhớ đọc to, rõ ràng.
+                        </li>
+                        <li>Xem lại sách, nghe và đọc lại các từ mới, các câu chuyện trong sách.</li>
+                    </ol>
+
+                    <h3 class="type-h3 text-fg-strong">Lưu ý khi ôn tập</h3>
+                    <ol class="flex list-decimal flex-col gap-2 pl-5">
+                        <li>Hoàn thành Ôn tập bài đã học trên lớp trước khi học bài khác.</li>
+                        <li>Làm các phần theo đúng thứ tự.</li>
+                        <li>Hoàn thành ít nhất 90% tiến độ bài học.</li>
+                        <li>Không giở sách vở chép, tự làm. Sai làm lại, cho đến khi đúng ít nhất là 80%.</li>
+                        <li>Điểm phát âm ít nhất là 7/10.</li>
+                        <li>Luôn xem lại sách, nghe lại các từ mới, các câu chuyện và đọc theo.</li>
+                        <li>Học tập theo hình ảnh, theo các câu chuyện giúp con nhớ bài tốt hơn.</li>
+                    </ol>
+
                     <x-button size="lg" icon-left="book-open" :href="route('lessons.review.show', [$course, $unit, $lesson, 1])">Ôn tập ngay</x-button>
                 </div>
             </x-tip-card>
