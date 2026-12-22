@@ -436,3 +436,45 @@ describe('tuition account', function () {
             ->assertSeeInOrder(['Giao dịch chờ duyệt (1)', 'Học Sinh B', '1.500.000đ', 'Chờ duyệt']);
     });
 });
+
+describe('tuition in the shared account', function () {
+    it('holds a transfer without a course code that points to a learner as pending tuition', function () {
+        $student = User::factory()->create(['parent_phone' => '0912345678']);
+
+        sepayWebhook(sepayPayload(['code' => null, 'content' => 'hoc phi 0912345678']))->assertOk();
+
+        expect(BankTransaction::query()->sole())
+            ->status->toBe(BankTransactionStatus::TuitionPending)
+            ->user_id->toBe($student->id);
+    });
+
+    it('leaves a transfer with a course code that matches no pending payment unmatched, even when it names a learner', function () {
+        Mail::fake();
+        config(['payment.notify_email' => 'owner@example.com']);
+        User::factory()->create(['parent_phone' => '0912345678']);
+
+        sepayWebhook(sepayPayload(['content' => '0912345678 FEZZZZ9999', 'code' => null]));
+
+        expect(BankTransaction::query()->sole()->status)->toBe(BankTransactionStatus::Unmatched);
+        Mail::assertSentCount(1);
+    });
+
+    it('still pays a course whose code matches', function () {
+        User::factory()->create(['parent_phone' => '0912345678']);
+        pendingPayment();
+
+        sepayWebhook(sepayPayload(['content' => '0912345678 FEABCD1234']));
+
+        expect(BankTransaction::query()->sole()->status)->toBe(BankTransactionStatus::Matched);
+    });
+
+    it('treats a tuition account equal to the main one as the shared account', function () {
+        config(['payment.tuition_bank.account_number' => '0123456789']);
+        User::factory()->create(['parent_phone' => '0912345678']);
+        pendingPayment();
+
+        sepayWebhook(sepayPayload(['content' => 'FEABCD1234']));
+
+        expect(BankTransaction::query()->sole()->status)->toBe(BankTransactionStatus::Matched);
+    });
+});

@@ -76,7 +76,7 @@ class SepayWebhookController extends Controller
         }
 
         if ($data['transferType'] === 'in' && $this->isTuitionAccount($data['accountNumber'])) {
-            $this->handleTuition($transaction, $data);
+            $this->handleTuition($transaction, $data, true);
 
             return;
         }
@@ -95,7 +95,8 @@ class SepayWebhookController extends Controller
             ->first();
 
         if ($payment === null) {
-            $this->notify($transaction);
+            // Tuition may also be paid into this account: a transfer without a course code that points to a learner.
+            $this->handleTuition($transaction, $data, $reference === null);
 
             return;
         }
@@ -117,14 +118,15 @@ class SepayWebhookController extends Controller
     }
 
     /**
-     * Money into the tuition account: when the transfer points to exactly one user it waits for approval on the tuition
-     * page; otherwise it stays unmatched and the owner is mailed.
+     * A transfer that may be tuition: when it points to exactly one user it waits for approval on the tuition page;
+     * otherwise it stays unmatched and the owner is mailed. Without `$mayBeTuition` (a code that matched no pending
+     * payment, in the account shared with courses) it is not looked up at all.
      *
      * @param  array<string, mixed>  $data
      */
-    private function handleTuition(BankTransaction $transaction, array $data): void
+    private function handleTuition(BankTransaction $transaction, array $data, bool $mayBeTuition): void
     {
-        $user = $this->tuitionPayer($data);
+        $user = $mayBeTuition ? $this->tuitionPayer($data) : null;
 
         if ($user === null) {
             $this->notify($transaction);
@@ -193,7 +195,7 @@ class SepayWebhookController extends Controller
     {
         $tuition = config('payment.tuition_bank.account_number');
 
-        return filled($tuition) && $tuition === $accountNumber;
+        return filled($tuition) && $tuition === $accountNumber && $tuition !== config('payment.bank.account_number');
     }
 
     /**

@@ -24,8 +24,9 @@ return [
     | Tuition account
     |--------------------------------------------------------------------------
     |
-    | The second account (BIDV) parents pay tuition into, apart from the account above, which is for courses and
-    | membership. Transfers into it are matched to a user by the sender's name or
+    | A second account (BIDV) parents can pay tuition into, apart from the account above, which is for courses and
+    | membership. Leave it empty, or the same as the account above, to take tuition into that one: there a transfer is
+    | tuition when it carries no course code and points to a learner. Transfers into the tuition account are matched to a user by the sender's name or
     | account number against the user's affiliate bank fields, and wait on the tuition page for approval.
     |
     */
