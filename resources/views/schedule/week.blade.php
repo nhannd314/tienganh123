@@ -57,8 +57,9 @@
                                         <td class="h-11 border border-line-strong bg-white p-0 text-center align-middle">
                                             @if ($session)
                                                 @php
+                                                    // The note is for the admin only.
                                                     $lesson = $session->lesson;
-                                                    $hasDetails = filled($session->note) || filled($session->homework) || $lesson !== null;
+                                                    $hasDetails = filled($session->homework) || $lesson !== null;
                                                     $isLessonOpen = $lesson?->is_published && $lesson->unit?->course?->is_published;
                                                     $slotTitle = $shift->getLabel().' · '.$day->format('d/m/Y');
                                                 @endphp
@@ -69,11 +70,10 @@
                                                         data-schedule-view-button
                                                         data-title="{{ $slotTitle }}"
                                                         data-classroom-name="{{ $session->classroom->name }}"
-                                                        data-note="{{ $session->note }}"
                                                         data-homework="{{ $session->homework }}"
                                                         data-lesson-title="{{ $lesson ? implode(' · ', array_filter([$lesson->unit?->course?->title, $lesson->unit?->title, $lesson->title])) : '' }}"
                                                         data-lesson-url="{{ $isLessonOpen ? route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]) : '' }}"
-                                                        aria-label="Xem ghi chú và bài tập: {{ $session->classroom->name }}, {{ $slotTitle }}"
+                                                        aria-label="Xem bài học và bài tập: {{ $session->classroom->name }}, {{ $slotTitle }}"
                                                         class="relative flex h-full min-h-11 w-full cursor-pointer items-center justify-center px-1 py-0.5 transition-interactive hover:bg-ink-50"
                                                     >
                                                         <span class="max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>

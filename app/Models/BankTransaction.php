@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A bank transaction reported by SePay, and what became of it.
  */
-#[Fillable(['sepay_id', 'gateway', 'account_number', 'transaction_date', 'transfer_type', 'amount', 'accumulated', 'code', 'content', 'reference_code', 'description', 'payment_id', 'status', 'payload'])]
+#[Fillable(['sepay_id', 'gateway', 'account_number', 'transaction_date', 'transfer_type', 'amount', 'accumulated', 'code', 'content', 'reference_code', 'description', 'payment_id', 'user_id', 'status', 'payload'])]
 class BankTransaction extends Model
 {
     /** @use HasFactory<BankTransactionFactory> */
@@ -33,6 +33,16 @@ class BankTransaction extends Model
             'status' => BankTransactionStatus::class,
             'payload' => 'array',
         ];
+    }
+
+    /**
+     * The user a tuition transfer was matched to.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

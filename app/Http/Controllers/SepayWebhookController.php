@@ -7,12 +7,14 @@ use App\Enums\PaymentStatus;
 use App\Mail\BankTransactionNotice;
 use App\Models\BankTransaction;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * Receives the bank transactions SePay reports (https://developer.sepay.vn/vi/sepay-webhooks) and activates the course
@@ -73,6 +75,12 @@ class SepayWebhookController extends Controller
             return;
         }
 
+        if ($data['transferType'] === 'in' && $this->isTuitionAccount($data['accountNumber'])) {
+            $this->handleTuition($transaction, $data);
+
+            return;
+        }
+
         if ($data['transferType'] !== 'in' || ! $this->isOurAccount($data['accountNumber'])) {
             $transaction->update(['status' => BankTransactionStatus::Ignored]);
 
@@ -106,6 +114,86 @@ class SepayWebhookController extends Controller
             'payment_id' => $payment->id,
         ]);
         $this->notify($transaction);
+    }
+
+    /**
+     * Money into the tuition account: when the transfer points to exactly one user it waits for approval on the tuition
+     * page; otherwise it stays unmatched and the owner is mailed.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function handleTuition(BankTransaction $transaction, array $data): void
+    {
+        $user = $this->tuitionPayer($data);
+
+        if ($user === null) {
+            $this->notify($transaction);
+
+            return;
+        }
+
+        $transaction->update(['status' => BankTransactionStatus::TuitionPending, 'user_id' => $user->id]);
+    }
+
+    /**
+     * The learner a tuition transfer is for, looked up in the content by, in order: phone number (the parent's or the
+     * learner's), the learner's name, the parent's name, the parent's bank account number, the parent's bank account name.
+     * The first clue that finds exactly one user decides; one that finds several (siblings sharing a parent) only narrows
+     * the candidates for the next clue. Without a single user left, none is picked.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function tuitionPayer(array $data): ?User
+    {
+        $text = ($data['content'] ?? '').' '.($data['description'] ?? '');
+        $words = ' '.$this->normalize($text).' ';
+        $digits = preg_replace('/\D/', '', $text);
+
+        $mentionsName = fn (?string $name): bool => str_contains($name = $this->normalize((string) $name), ' ')
+            && str_contains($words, ' '.$name.' ');
+        $mentionsDigits = fn (?string $number, int $minimum): bool => strlen($number = preg_replace('/\D/', '', (string) $number)) >= $minimum
+            && str_contains($digits, $number);
+        // 0912345678 and +84912345678 are the same phone: only its last 9 digits are compared.
+        $mentionsPhone = fn (?string $phone): bool => $mentionsDigits(substr(preg_replace('/\D/', '', (string) $phone), -9), 9);
+
+        $clues = [
+            fn (User $user): bool => $mentionsPhone($user->parent_phone) || $mentionsPhone($user->phone),
+            fn (User $user): bool => $mentionsName($user->name),
+            fn (User $user): bool => $mentionsName($user->parent_name),
+            fn (User $user): bool => $mentionsDigits($user->parent_bank_account_number, 6),
+            fn (User $user): bool => $mentionsName($user->parent_bank_account_name),
+        ];
+
+        $candidates = User::query()->get();
+
+        foreach ($clues as $clue) {
+            $found = $candidates->filter($clue);
+
+            if ($found->count() === 1) {
+                return $found->first();
+            }
+
+            if ($found->isNotEmpty()) {
+                $candidates = $found;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Uppercase ASCII words separated by single spaces, so "Nguyễn Văn A" and "NGUYEN VAN A" compare equal.
+     */
+    private function normalize(string $text): string
+    {
+        return trim(preg_replace('/[^A-Z0-9]+/', ' ', Str::upper(Str::ascii($text))));
+    }
+
+    private function isTuitionAccount(string $accountNumber): bool
+    {
+        $tuition = config('payment.tuition_account_number');
+
+        return filled($tuition) && $tuition === $accountNumber;
     }
 
     /**

@@ -3,14 +3,14 @@
     $periods = collect($shifts)->groupBy(fn (\App\Enums\ClassShift $shift): string => $shift->getPeriodLabel());
 @endphp
 
-<x-layouts.app title="Lịch học" noindex main-class="flex flex-col gap-6 pt-6 pb-10">
+<x-layouts.app title="Lịch học và bài tập" noindex main-class="flex flex-col gap-6 pt-6 pb-10">
     <x-slot:header>
         <x-site-header />
     </x-slot:header>
 
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="type-h1 text-fg-strong">Lịch học · Tháng {{ $month->format('m/Y') }}</h1>
+            <h1 class="type-h1 text-fg-strong">Lịch học và bài tập · Tháng {{ $month->format('m/Y') }}</h1>
 
             <div class="flex items-center gap-2">
                 <x-button :href="route('admin.schedule.index', ['month' => $previousMonth])" variant="outline" size="sm">‹ Tháng trước</x-button>

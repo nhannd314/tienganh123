@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ClassScheduleController;
 use App\Http\Controllers\Admin\LessonImagesController;
+use App\Http\Controllers\Admin\TuitionController;
 use App\Http\Controllers\Admin\WordScenesController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\LessonGameController;
 use App\Http\Controllers\LessonLearnersController;
 use App\Http\Controllers\LessonReviewController;
 use App\Http\Controllers\MembershipEnrollmentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentStatusController;
 use App\Http\Controllers\PostController;
@@ -184,5 +186,11 @@ Route::middleware(['auth', EnsureAdmin::class])->prefix('quan-tri/lessons/{lesso
 });
 
 // The class timetable: the month to edit for admins, the week before the current one for everyone else.
+Route::middleware(['auth', EnsureAdmin::class])->group(function () {
+    Route::get('/hoc-phi', [TuitionController::class, 'index'])->name('admin.tuition.index');
+    Route::put('/hoc-phi', [TuitionController::class, 'update'])->name('admin.tuition.update');
+    Route::post('/hoc-phi/giao-dich/{bankTransaction}/duyet', [TuitionController::class, 'approve'])->name('admin.tuition.approve');
+});
+Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->middleware('auth')->name('notifications.show');
 Route::get('/schedule', [ClassScheduleController::class, 'index'])->name('admin.schedule.index');
 Route::put('/schedule', [ClassScheduleController::class, 'update'])->middleware(['auth', EnsureAdmin::class])->name('admin.schedule.update');

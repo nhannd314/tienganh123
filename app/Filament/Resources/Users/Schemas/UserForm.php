@@ -59,6 +59,18 @@ class UserForm
                     ->tel()
                     ->autocomplete(false)
                     ->maxLength(20),
+                TextInput::make('parent_name')
+                    ->autocomplete(false)
+                    ->maxLength(255),
+                TextInput::make('parent_bank_name')
+                    ->label('Parent bank')
+                    ->maxLength(255),
+                TextInput::make('parent_bank_account_number')
+                    ->label('Parent bank account number')
+                    ->maxLength(50),
+                TextInput::make('parent_bank_account_name')
+                    ->label('Parent bank account name')
+                    ->maxLength(255),
                 Select::make('membership')
                     ->options(Membership::class)
                     ->placeholder('Không')

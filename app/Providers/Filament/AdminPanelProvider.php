@@ -44,6 +44,11 @@ class AdminPanelProvider extends PanelProvider
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->group('Users')
                     ->sort(2),
+                NavigationItem::make('Học phí')
+                    ->url(fn (): string => route('admin.tuition.index'))
+                    ->icon(Heroicon::OutlinedCurrencyDollar)
+                    ->group('Users')
+                    ->sort(3),
             ])
             ->colors([
                 'primary' => Color::Amber,

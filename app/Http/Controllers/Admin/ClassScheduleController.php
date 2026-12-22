@@ -11,16 +11,18 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\ClassScheduleChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * The class timetable (/schedule). An admin sees a month: one table per week (Monday to Sunday), a row per shift, and the classrooms that study
  * in each slot (one class per slot), with its note and homework. Clicking a slot opens a dialog to choose the classroom, write the note and give the homework (see
  * resources/js/class-schedule.js). A signed-in user of a class sees two read-only tables, last week and this week, with the
- * slots, notes and homework of their class only (see week); a guest is sent to sign in.
+ * slots, lessons and homework of their class only (see week); a guest is sent to sign in.
  */
 class ClassScheduleController extends Controller
 {
@@ -124,6 +126,8 @@ class ClassScheduleController extends Controller
 
     /**
      * Set the classroom of one slot (a slot holds one class at most) with its note and homework; no classroom empties the slot.
+     * The learners of the class are notified when the slot is added or its homework or lesson changes (the note is
+     * for the admin only).
      */
     public function update(UpdateClassScheduleSlotRequest $request): RedirectResponse
     {
@@ -146,7 +150,17 @@ class ClassScheduleController extends Controller
                 'note' => filled($note) ? trim($note) : null,
                 'homework' => filled($homework) ? trim($homework) : null,
                 'lesson_id' => filled($lessonId) ? (int) $lessonId : null,
-            ])->save();
+            ]);
+
+            $isNew = ! $session->exists;
+
+            $isNews = $session->isDirty(['classroom_id', 'homework', 'lesson_id']);
+
+            $session->save();
+
+            if ($isNews) {
+                Notification::send(User::query()->where('classroom_id', $session->classroom_id)->get(), new ClassScheduleChanged($session, $isNew));
+            }
         }
 
         return redirect()->route('admin.schedule.index', ['month' => substr($date, 0, 7)])->with('status', 'Đã lưu lịch học.');

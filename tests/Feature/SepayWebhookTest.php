@@ -365,3 +365,74 @@ it('sends no mail for money going out or when no owner email is set', function (
 
     Mail::assertNothingSent();
 });
+
+describe('tuition account', function () {
+    beforeEach(function () {
+        config(['payment.tuition_account_number' => '9988776655']);
+    });
+
+    it('holds a transfer from a user matched by the parent bank account name as pending tuition', function () {
+        $parent = User::factory()->create(['parent_bank_account_name' => 'Nguyễn Văn Phụ Huynh']);
+        User::factory()->create(['parent_bank_account_name' => 'Trần Thị Khác']);
+
+        sepayWebhook(sepayPayload(['accountNumber' => '9988776655', 'code' => null, 'content' => 'NGUYEN VAN PHU HUYNH chuyen tien hoc phi']))
+            ->assertOk();
+
+        expect(BankTransaction::query()->sole())
+            ->status->toBe(BankTransactionStatus::TuitionPending)
+            ->user_id->toBe($parent->id);
+    });
+
+    it('matches by the parent bank account number found in the transfer', function () {
+        $parent = User::factory()->create(['parent_bank_account_number' => '0123456789012']);
+
+        sepayWebhook(sepayPayload(['accountNumber' => '9988776655', 'code' => null, 'content' => 'MBVCB 0123456789012 hoc phi']));
+
+        expect(BankTransaction::query()->sole()->user_id)->toBe($parent->id);
+    });
+
+    it('matches the parent phone first, then the learner name, then the parent name', function () {
+        $byPhone = User::factory()->create(['parent_phone' => '0912345678', 'name' => 'Pham Van Mot']);
+        $byName = User::factory()->create(['name' => 'Hoàng Minh Hai', 'parent_phone' => null, 'phone' => null]);
+        $byParent = User::factory()->create(['parent_name' => 'Bui Thi Ba', 'parent_phone' => null, 'phone' => null]);
+        $send = fn (int $id, string $content) => sepayWebhook(sepayPayload(['id' => $id, 'accountNumber' => '9988776655', 'code' => null, 'content' => $content]));
+
+        // The phone beats a learner name in the same content; +84 is the same as 0.
+        $send(1, 'PHAM VAN MOT hoc phi '.'+84 912 345 678');
+        $send(2, 'hoc phi HOANG MINH HAI');
+        $send(3, 'BUI THI BA nop hoc phi');
+
+        expect(BankTransaction::query()->orderBy('sepay_id')->pluck('user_id')->all())
+            ->toBe([$byPhone->id, $byName->id, $byParent->id]);
+    });
+
+    it('uses the next clue to tell siblings sharing a parent phone apart', function () {
+        User::factory()->create(['parent_phone' => '0912345678', 'name' => 'Le Van Anh']);
+        $second = User::factory()->create(['parent_phone' => '0912345678', 'name' => 'Le Van Binh']);
+
+        sepayWebhook(sepayPayload(['accountNumber' => '9988776655', 'code' => null, 'content' => '0912345678 LE VAN BINH']));
+
+        expect(BankTransaction::query()->sole()->user_id)->toBe($second->id);
+    });
+
+    it('leaves a transfer unmatched when nobody, or more than one user, matches', function () {
+        Mail::fake();
+        config(['payment.notify_email' => 'owner@example.com']);
+        User::factory()->count(2)->create(['parent_bank_account_name' => 'Le Van Trung']);
+
+        sepayWebhook(sepayPayload(['id' => 1, 'accountNumber' => '9988776655', 'code' => null, 'content' => 'LE VAN TRUNG hoc phi']));
+        sepayWebhook(sepayPayload(['id' => 2, 'accountNumber' => '9988776655', 'code' => null, 'content' => 'AI DO']));
+
+        expect(BankTransaction::query()->pluck('status')->unique()->all())->toBe([BankTransactionStatus::Unmatched]);
+        Mail::assertSentCount(2);
+    });
+
+    it('shows pending transfers on the tuition page', function () {
+        $parent = User::factory()->create(['name' => 'Học Sinh B', 'parent_bank_account_name' => 'Nguyen Van Phu Huynh']);
+        sepayWebhook(sepayPayload(['accountNumber' => '9988776655', 'transferAmount' => 1500000, 'code' => null, 'content' => 'NGUYEN VAN PHU HUYNH hoc phi']));
+
+        $this->actingAs(User::factory()->admin()->create())->get('/hoc-phi')
+            ->assertOk()
+            ->assertSeeInOrder(['Giao dịch chờ duyệt (1)', 'Học Sinh B', '1.500.000đ', 'Chờ duyệt']);
+    });
+});

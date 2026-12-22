@@ -47,9 +47,10 @@ it('shows the class of the user last week and this week with its notes, homework
 
     $this->actingAs(classMember($own))->get('/schedule')
         ->assertOk()
-        ->assertSeeInOrder(['Tuần trước', '02/03 - 08/03/2026', 'Last week note', 'Last week homework', 'Homework Lesson', 'Tuần này', '09/03 - 15/03/2026', 'This week note', 'This week homework'])
+        ->assertSeeInOrder(['Tuần trước', '02/03 - 08/03/2026', 'Last week homework', 'Homework Lesson', 'Tuần này', '09/03 - 15/03/2026', 'This week homework'])
         ->assertSee(route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]), false)
         ->assertDontSee('Too old')
+        ->assertDontSee('week note')
         ->assertDontSee('Not mine')
         ->assertDontSee('Other Class')
         ->assertDontSee('data-schedule-slot', false);
@@ -175,4 +176,35 @@ it('saves the homework of a slot and offers its lessons by course and unit', fun
 
     expect($courses[0]['units'][0]['lessons'])->toHaveCount(1)
         ->and($courses[0]['units'][0]['lessons'][0]['id'])->toBe($lesson->id);
+});
+
+it('notifies the learners of the class when a slot is added or changed, until each one is opened', function () {
+    $this->travelTo('2026-03-11');
+    $classroom = Classroom::factory()->create();
+    $member = classMember($classroom);
+    $outsider = classMember();
+    $admin = User::factory()->admin()->create();
+    $slot = ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id];
+
+    $this->actingAs($admin)->put('/schedule', $slot);
+    $this->put('/schedule', $slot);
+    $this->put('/schedule', [...$slot, 'note' => 'Riêng admin']);
+    $this->put('/schedule', [...$slot, 'note' => 'Riêng admin', 'homework' => 'Học từ mới']);
+
+    expect($member->notifications()->get()->pluck('data.title')->sort()->values()->all())->toBe(['Lịch học và bài tập', 'Lịch học và bài tập đã được cập nhật'])
+        ->and($outsider->notifications()->count())->toBe(0);
+
+    $this->actingAs($member)->get(route('courses.index'))->assertSee('Thông báo (2 mới)')->assertSee('10/03/2026');
+
+    [$first, $second] = $member->notifications()->get();
+
+    $this->actingAs($outsider)->get(route('notifications.show', $first->id))->assertNotFound();
+
+    $this->actingAs($member)->get(route('notifications.show', $first->id))->assertRedirect(route('admin.schedule.index'));
+    $this->get('/schedule')->assertOk()->assertSee('Thông báo (1 mới)');
+
+    $this->get(route('notifications.show', $second->id));
+    $this->get('/schedule')->assertDontSee('1 mới');
+
+    expect($member->unreadNotifications()->count())->toBe(0);
 });

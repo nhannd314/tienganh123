@@ -1,5 +1,5 @@
 {{--
-    Site header: brand mark, main navigation, search and account.
+    Site header: brand mark, main navigation, search, notifications (signed-in users) and account.
     `items` is a list of ['id' => ..., 'label' => ..., 'icon' => ..., 'href' => ...]; `active` is the current item id.
     Below xl (1280px) it collapses into a sticky bar with search and menu toggles (see resources/js/app.js).
 --}}
@@ -9,6 +9,11 @@
     'homeHref' => '/',
     'avatarSrc' => null,
 ])
+
+@php
+    $latestNotifications = auth()->user()?->notifications()->limit(20)->get();
+    $unreadCount = auth()->user()?->unreadNotifications()->count() ?? 0;
+@endphp
 
 <header {{ $attributes->class(['sticky top-0 z-20 border-b border-line-subtle bg-surface-header shadow-xs xl:static']) }}>
     {{-- Desktop --}}
@@ -41,6 +46,10 @@
             <form method="GET" action="{{ route('search') }}" role="search">
                 <x-search-input name="q" :value="request('q')" shape="pill" />
             </form>
+
+            @auth
+                <x-notification-bell id="nav-notifications" :notifications="$latestNotifications" :unread-count="$unreadCount" />
+            @endauth
 
             @if ($avatarSrc)
                 <button type="button" aria-label="Tài khoản" class="flex cursor-pointer rounded-full">
@@ -123,6 +132,10 @@
             <a href="{{ $homeHref }}" aria-label="TiếngAnhPro — Trang chủ" class="flex flex-none items-center no-underline hover:no-underline"><x-logo :size="38" /></a>
 
             <div class="flex items-center gap-2">
+                @auth
+                    <x-notification-bell id="nav-mobile-notifications" :notifications="$latestNotifications" :unread-count="$unreadCount" panel-class="fixed inset-x-4 top-16" />
+                @endauth
+
                 <x-icon-button
                     icon="search"
                     label="Tìm kiếm"

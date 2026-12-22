@@ -56,6 +56,6 @@ it('paginates the vocabularies', function () {
     $this->get(route('vocabularies.index', ['page' => 2]))->assertSee('Vocab 13')->assertDontSee('Vocab 01');
 });
 
-it('removes the notification bell from the header', function () {
+it('has no notification bell in the header for a guest', function () {
     $this->get(route('vocabularies.index'))->assertDontSee('Thông báo')->assertDontSee('icon-bell', false);
 });

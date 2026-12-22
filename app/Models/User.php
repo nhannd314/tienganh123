@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'phone', 'avatar', 'birthday', 'grade', 'school', 'classroom_id', 'parent_email', 'parent_phone', 'password', 'membership', 'membership_expires_on', 'affiliate_commission_rate', 'affiliate_bank_name', 'affiliate_bank_account_number', 'affiliate_bank_account_name'])]
+#[Fillable(['name', 'email', 'phone', 'avatar', 'birthday', 'grade', 'school', 'classroom_id', 'parent_email', 'parent_phone', 'parent_name', 'parent_bank_name', 'parent_bank_account_number', 'parent_bank_account_name', 'password', 'membership', 'membership_expires_on', 'affiliate_commission_rate', 'affiliate_bank_name', 'affiliate_bank_account_number', 'affiliate_bank_account_name'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {

@@ -1,8 +1,8 @@
 // The class timetable (resources/views/admin/schedule/index.blade.php and schedule/week.blade.php). On the public page, clicking a
-// slot with a note or homework opens them with its lesson. For an admin, clicking a slot opens a dialog with the classroom of the
-// slot selected, its note and homework filled in; the dialog posts the date and shift of the slot, the chosen classroom, the note and
-// the homework (a text and a lesson picked by course, then unit). Without a classroom these are disabled, since a slot with no class
-// has nothing to note.
+// slot with homework or a lesson opens them. For an admin, clicking a slot opens a dialog with the classroom of the slot selected,
+// its note and homework filled in; the dialog posts the date and shift of the slot, the chosen classroom, the note and the homework
+// (a text and a lesson picked by course, then unit). Without a classroom these are disabled, since a slot with no class has nothing
+// to note.
 const dialog = document.querySelector('[data-schedule-dialog]');
 
 // Open on the week of today (only marked when the month shown is the current one and the page was not just saved).

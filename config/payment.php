@@ -21,6 +21,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tuition account
+    |--------------------------------------------------------------------------
+    |
+    | The second account (BIDV) parents pay tuition into. Transfers into it are matched to a user by the sender's name or
+    | account number against the user's affiliate bank fields, and wait on the tuition page for approval.
+    |
+    */
+
+    'tuition_account_number' => env('PAYMENT_TUITION_ACCOUNT_NUMBER'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Transfer content prefix
     |--------------------------------------------------------------------------
     |
