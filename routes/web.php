@@ -190,6 +190,7 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
     Route::get('/hoc-phi', [TuitionController::class, 'index'])->name('admin.tuition.index');
     Route::put('/hoc-phi', [TuitionController::class, 'update'])->name('admin.tuition.update');
     Route::post('/hoc-phi/giao-dich/{bankTransaction}/duyet', [TuitionController::class, 'approve'])->name('admin.tuition.approve');
+    Route::post('/hoc-phi/giao-dich/{bankTransaction}/bo-qua', [TuitionController::class, 'dismiss'])->name('admin.tuition.dismiss');
 });
 Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->middleware('auth')->name('notifications.show');
 Route::get('/schedule', [ClassScheduleController::class, 'index'])->name('admin.schedule.index');

@@ -38,7 +38,7 @@
                                 <th class="{{ $headClasses }}">Thời gian</th>
                                 <th class="{{ $headClasses }} w-2/5">Nội dung chuyển khoản</th>
                                 <th class="{{ $headClasses }}">Trạng thái</th>
-                                <th class="{{ $headClasses }}"><span class="sr-only">Duyệt</span></th>
+                                <th class="{{ $headClasses }}"><span class="sr-only">Thao tác</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -58,6 +58,10 @@
                                             data-user="{{ $transaction->user_id }}"
                                             data-month="{{ \App\Models\TuitionPayment::defaultMonthFor($transaction->transaction_date->timezone(config('app.timezone')))->format('Y-m') }}"
                                         >Duyệt</x-button>
+                                        <form method="POST" action="{{ route('admin.tuition.dismiss', $transaction) }}" class="mt-2">
+                                            @csrf
+                                            <x-button type="submit" variant="outline">Bỏ qua</x-button>
+                                        </form>
                                     </td>
                                 </tr>
                             @endforeach

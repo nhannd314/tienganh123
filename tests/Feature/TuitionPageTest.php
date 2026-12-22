@@ -146,10 +146,25 @@ describe('approving a pending transfer', function () {
         expect(TuitionPayment::query()->sole()->amount)->toBe(1500000);
     });
 
+    it('dismisses a wrongly matched transfer without adding any tuition', function () {
+        $transfer = pendingTransfer(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->post(route('admin.tuition.dismiss', $transfer))->assertRedirect(route('admin.tuition.index'))->assertSessionHas('status');
+        $this->post(route('admin.tuition.dismiss', $transfer))->assertSessionHas('error');
+
+        expect($transfer->fresh()->status)->toBe(BankTransactionStatus::Ignored)
+            ->and(TuitionPayment::query()->count())->toBe(0);
+
+        $this->post(route('admin.tuition.approve', $transfer), ['user_id' => $transfer->user_id, 'month' => now()->format('Y-m')])->assertSessionHas('error');
+        expect(TuitionPayment::query()->count())->toBe(0);
+    });
+
     it('is for admins only', function () {
         $transfer = pendingTransfer(User::factory()->create());
 
         $this->post(route('admin.tuition.approve', $transfer))->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create())->post(route('admin.tuition.approve', $transfer))->assertForbidden();
+        $this->post(route('admin.tuition.dismiss', $transfer))->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->post(route('admin.tuition.dismiss', $transfer))->assertForbidden();
     });
 });

@@ -19,6 +19,6 @@ enum BankTransactionStatus: string
     /** A tuition transfer an admin approved: it was added to the tuition of a learner for a month. */
     case TuitionApproved = 'tuition_approved';
 
-    /** Money out, or money into another account: not ours to handle. */
+    /** Money out, money into another account, or a tuition transfer an admin dismissed as wrongly matched: not ours to handle. */
     case Ignored = 'ignored';
 }

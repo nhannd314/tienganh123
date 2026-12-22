@@ -191,7 +191,7 @@ class SepayWebhookController extends Controller
 
     private function isTuitionAccount(string $accountNumber): bool
     {
-        $tuition = config('payment.tuition_account_number');
+        $tuition = config('payment.tuition_bank.account_number');
 
         return filled($tuition) && $tuition === $accountNumber;
     }

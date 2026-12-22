@@ -24,12 +24,18 @@ return [
     | Tuition account
     |--------------------------------------------------------------------------
     |
-    | The second account (BIDV) parents pay tuition into. Transfers into it are matched to a user by the sender's name or
+    | The second account (BIDV) parents pay tuition into, apart from the account above, which is for courses and
+    | membership. Transfers into it are matched to a user by the sender's name or
     | account number against the user's affiliate bank fields, and wait on the tuition page for approval.
     |
     */
 
-    'tuition_account_number' => env('PAYMENT_TUITION_ACCOUNT_NUMBER'),
+    'tuition_bank' => [
+        'name' => env('PAYMENT_TUITION_BANK_NAME'),
+        'bin' => env('PAYMENT_TUITION_BANK_BIN'),
+        'account_number' => env('PAYMENT_TUITION_BANK_ACCOUNT_NUMBER'),
+        'account_name' => env('PAYMENT_TUITION_BANK_ACCOUNT_NAME'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

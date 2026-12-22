@@ -368,7 +368,7 @@ it('sends no mail for money going out or when no owner email is set', function (
 
 describe('tuition account', function () {
     beforeEach(function () {
-        config(['payment.tuition_account_number' => '9988776655']);
+        config(['payment.tuition_bank.account_number' => '9988776655']);
     });
 
     it('holds a transfer from a user matched by the parent bank account name as pending tuition', function () {

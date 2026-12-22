@@ -106,4 +106,17 @@ class TuitionController extends Controller
 
         return redirect()->route('admin.tuition.index')->with($approved ? 'status' : 'error', $approved ? 'Đã duyệt giao dịch.' : 'Giao dịch này đã được xử lý.');
     }
+
+    /**
+     * Dismiss a pending tuition transfer that was matched to the wrong learner: it is marked ignored and leaves the list.
+     */
+    public function dismiss(BankTransaction $bankTransaction): RedirectResponse
+    {
+        $dismissed = BankTransaction::query()
+            ->whereKey($bankTransaction->id)
+            ->where('status', BankTransactionStatus::TuitionPending)
+            ->update(['status' => BankTransactionStatus::Ignored]) === 1;
+
+        return redirect()->route('admin.tuition.index')->with($dismissed ? 'status' : 'error', $dismissed ? 'Đã bỏ qua giao dịch.' : 'Giao dịch này đã được xử lý.');
+    }
 }
