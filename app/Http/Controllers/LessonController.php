@@ -53,7 +53,7 @@ class LessonController extends Controller
             'lessonImages' => $lesson->images->filter(fn (LessonImage $image): bool => filled($image->image)),
             'flashcardSets' => $lesson->flashcardSets,
             'wordScenes' => $lesson->wordScenes->filter(fn (WordScene $scene): bool => filled($scene->image) && $scene->items->contains(fn (WordSceneItem $item): bool => $item->hasRectangle())),
-            'descriptionHtml' => filled($lesson->description) ? RichContentRenderer::make($lesson->description)->toHtml() : '',
+            'descriptionHtml' => $this->descriptionHtml($lesson->description) ?: $this->descriptionHtml($course->description),
             'passageHtml' => $this->richContentHtml($lesson->passage, 'passage-word-'),
             'contentHtml' => $this->richContentHtml($lesson->content, 'word-'),
             'homeworkHtml' => $this->richContentHtml($lesson->homework, 'homework-word-'),
@@ -66,6 +66,20 @@ class LessonController extends Controller
             'shameLearners' => $this->lessonShameLearners($lesson),
             'standing' => $request->user() ? $this->lessonStanding($lesson, $request->user()) : null,
         ]);
+    }
+
+    /**
+     * Render a rich editor description to HTML, or an empty string when it has no visible text.
+     */
+    private function descriptionHtml(?string $description): string
+    {
+        if (blank($description)) {
+            return '';
+        }
+
+        $html = RichContentRenderer::make($description)->toHtml();
+
+        return blank(trim(str_replace("\u{A0}", ' ', html_entity_decode(strip_tags($html))))) ? '' : $html;
     }
 
     /**

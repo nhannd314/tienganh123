@@ -59,6 +59,28 @@ it('shows a published lesson with breadcrumbs back to its course', function () {
         ->assertSee(route('courses.show', $lesson->unit->course), false);
 });
 
+it('falls back to the course description when the lesson has none', function (?string $description) {
+    $lesson = publishedLesson(['description' => $description]);
+    $lesson->unit->course->update(['description' => '<p>Mô tả của khóa học</p>']);
+
+    $this->get(lessonUrl($lesson))
+        ->assertOk()
+        ->assertSee('<p>Mô tả của khóa học</p>', false);
+})->with([
+    'null' => null,
+    'empty rich text' => '<p></p>',
+]);
+
+it('shows the lesson description instead of the course description', function () {
+    $lesson = publishedLesson(['description' => '<p>Mô tả của bài học</p>']);
+    $lesson->unit->course->update(['description' => '<p>Mô tả của khóa học</p>']);
+
+    $this->get(lessonUrl($lesson))
+        ->assertOk()
+        ->assertSee('<p>Mô tả của bài học</p>', false)
+        ->assertDontSee('<p>Mô tả của khóa học</p>', false);
+});
+
 it('shows the edit lesson button to admins only', function () {
     $lesson = publishedLesson(['is_free' => true]);
     $editUrl = LessonResource::getUrl('edit', ['record' => $lesson]);

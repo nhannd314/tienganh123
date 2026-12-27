@@ -25,7 +25,7 @@
             <p class="type-label-lg text-fg-muted">{{ $unit->title }}</p>
             <h1 class="type-page-title tracking-tight text-balance text-fg-strong">{{ $lesson->title }}</h1>
         </div>
-        @if (filled(trim(strip_tags($descriptionHtml))))
+        @if (filled($descriptionHtml))
             <div class="max-w-200 type-body-lg text-pretty text-fg-body [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_strong]:text-fg-strong [&_ul]:list-disc [&_ul]:pl-5">{!! $descriptionHtml !!}</div>
         @endif
         @if (auth()->user()?->isAdmin())
