@@ -58,6 +58,7 @@ class HomeworkSubmissionsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('open')
                     ->label('Mở')
+                    ->visible(fn (HomeworkSubmission $record): bool => $record->path !== null)
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn (HomeworkSubmission $record): string => route('homework-submissions.show', $record), shouldOpenInNewTab: true),
                 HomeworkActions::approve(),

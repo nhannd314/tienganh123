@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The recordings and photos learners hand in as homework on the lesson page (see resources/js/homework.js).
+ * The recordings and photos learners hand in as homework on the lesson page, or their word that they handed it to the
+ * teacher directly (see resources/js/homework.js).
  */
 class HomeworkSubmissionController extends Controller
 {
@@ -30,14 +31,16 @@ class HomeworkSubmissionController extends Controller
             // Locks the learner, so two uploads at once cannot both take the last place.
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            if ($user->homeworkSubmissions()->where('lesson_id', $lesson->id)->where('type', $type)->count() >= HomeworkSubmission::MAX_PER_TYPE) {
+            $limit = $type === HomeworkSubmissionType::Manual ? 1 : HomeworkSubmission::MAX_PER_TYPE;
+
+            if ($user->homeworkSubmissions()->where('lesson_id', $lesson->id)->where('type', $type)->count() >= $limit) {
                 return false;
             }
 
             $user->homeworkSubmissions()->create([
                 'lesson_id' => $lesson->id,
                 'type' => $type,
-                'path' => $request->file('file')->store("homework-submissions/{$lesson->id}/{$user->id}", HomeworkSubmission::DISK),
+                'path' => $type === HomeworkSubmissionType::Manual ? null : $request->file('file')->store("homework-submissions/{$lesson->id}/{$user->id}", HomeworkSubmission::DISK),
             ]);
 
             // What was just handed in waits for the teacher, even if the homework was done before.
@@ -47,7 +50,7 @@ class HomeworkSubmissionController extends Controller
         });
 
         if (! $isStored) {
-            return response()->json(['message' => 'Bạn đã nộp đủ '.HomeworkSubmission::MAX_PER_TYPE.' file loại này.'], 422);
+            return response()->json(['message' => $type === HomeworkSubmissionType::Manual ? 'Bạn đã báo nộp bài này rồi.' : 'Bạn đã nộp đủ '.HomeworkSubmission::MAX_PER_TYPE.' file loại này.'], 422);
         }
 
         return $this->list($user, $lesson);
@@ -55,7 +58,7 @@ class HomeworkSubmissionController extends Controller
 
     public function show(HomeworkSubmission $submission): StreamedResponse
     {
-        abort_unless(Storage::disk(HomeworkSubmission::DISK)->exists($submission->path), 404);
+        abort_unless($submission->path !== null && Storage::disk(HomeworkSubmission::DISK)->exists($submission->path), 404);
 
         return Storage::disk(HomeworkSubmission::DISK)->response($submission->path);
     }

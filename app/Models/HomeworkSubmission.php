@@ -98,7 +98,11 @@ class HomeworkSubmission extends Model
 
     protected static function booted(): void
     {
-        static::deleted(fn (self $submission) => Storage::disk(self::DISK)->delete($submission->path));
+        static::deleted(function (self $submission): void {
+            if ($submission->path !== null) {
+                Storage::disk(self::DISK)->delete($submission->path);
+            }
+        });
     }
 
     /**

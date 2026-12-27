@@ -1,11 +1,13 @@
 {{--
     Handing in homework: a card to record the reading and one for photos of the work. A recording or a photo is sent as soon
     as it is made or picked (see resources/js/homework.js), and then waits for the teacher to approve it.
+    Homework given to the teacher directly the learner reports with "Đã nộp bằng tay".
 --}}
 @php
     $maxFiles = \App\Models\HomeworkSubmission::MAX_PER_TYPE;
     $recordings = $submissions->where('type', \App\Enums\HomeworkSubmissionType::Audio)->values();
     $photos = $submissions->where('type', \App\Enums\HomeworkSubmissionType::Image)->values();
+    $manual = $submissions->firstWhere('type', \App\Enums\HomeworkSubmissionType::Manual);
     $card = 'flex min-w-0 flex-col items-start gap-3 rounded-lg bg-surface-page p-5 sm:p-6';
     $removeImage = 'absolute top-1 right-1 flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface-card text-danger shadow-card hover:bg-danger-bg';
 @endphp
@@ -16,6 +18,8 @@
 
         @if ($submissions->isNotEmpty())
             <x-pill :tone="$isDone ? 'success' : 'warning'" :icon="$isDone ? 'circle-check' : 'hourglass'" size="sm">{{ $isDone ? 'Đã duyệt' : 'Đã nộp, chờ thầy cô duyệt' }}</x-pill>
+        @else
+            <x-button type="button" variant="outline" size="sm" icon-left="book-open" class="ml-auto" data-homework-manual>Đã nộp bằng tay</x-button>
         @endif
     </div>
     <p class="type-body text-fg-muted">Bấm thu âm để đọc và nộp bài, hoặc chụp ảnh bài đã làm rồi tải lên</p>
@@ -63,8 +67,17 @@
         @endif
 
         @if ($photos->count() < $maxFiles)
-            <x-button type="button" variant="outline" icon-left="image-plus" data-homework-pick>Tải ảnh lên</x-button>
+            <x-button type="button" variant="secondary" icon-left="image-plus" data-homework-pick>Tải ảnh lên</x-button>
             <input type="file" accept="image/*" multiple hidden data-homework-images data-remaining="{{ $maxFiles - $photos->count() }}">
         @endif
     </div>
 </div>
+
+@if ($manual)
+    <div class="flex flex-wrap items-center gap-3">
+        <span class="type-body text-fg-body">Bạn đã báo nộp bài trực tiếp cho thầy cô.</span>
+        @unless ($isDone)
+            <x-button type="button" variant="ghost" size="sm" icon-left="x" data-homework-delete="{{ route('homework-submissions.destroy', $manual) }}" data-confirm="Hủy báo đã nộp bằng tay?">Hủy</x-button>
+        @endunless
+    </div>
+@endif

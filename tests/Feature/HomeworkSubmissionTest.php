@@ -141,3 +141,16 @@ it('manages the homework handed in across lessons, one row for each learner and 
     $this->assertModelMissing($latest);
     expect($this->user->doneHomeworkLessons()->count())->toBe(0);
 });
+
+it('waits for approval when the learner says the homework was handed to the teacher directly', function () {
+    $html = $this->actingAs($this->user)->postJson($this->storeUrl, ['type' => 'manual'])->assertOk()->json('html');
+
+    expect($html)->toContain('Đã nộp, chờ thầy cô duyệt')->not->toContain('data-homework-manual')
+        ->and($this->user->homeworkSubmissions()->sole()->path)->toBeNull();
+
+    $this->postJson($this->storeUrl, ['type' => 'manual'])->assertUnprocessable();
+
+    $this->deleteJson(route('homework-submissions.destroy', $this->user->homeworkSubmissions()->sole()))->assertOk();
+
+    expect($this->user->homeworkSubmissions()->count())->toBe(0);
+});

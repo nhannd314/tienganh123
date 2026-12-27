@@ -66,7 +66,10 @@ export function startHomework(root) {
         const body = new FormData();
 
         body.append('type', type);
-        body.append('file', blob, name);
+
+        if (blob) {
+            body.append('file', blob, name);
+        }
 
         return send(root.dataset.storeUrl, { method: 'POST', body });
     };
@@ -180,7 +183,15 @@ export function startHomework(root) {
             record(button);
         } else if (button.hasAttribute('data-homework-pick')) {
             list.querySelector('[data-homework-images]').click();
-        } else if (button.dataset.homeworkDelete && window.confirm('Xóa file đã nộp này?')) {
+        } else if (button.hasAttribute('data-homework-manual') && window.confirm('Chỉ bấm nút này khi đã nộp bài qua Zalo, email hoặc nộp giấy cho thầy cô')) {
+            isBusy = true;
+
+            if (await upload('manual')) {
+                say('Đã báo nộp bài. Chờ thầy cô duyệt nhé!');
+            }
+
+            isBusy = false;
+        } else if (button.dataset.homeworkDelete && window.confirm(button.dataset.confirm ?? 'Xóa file đã nộp này?')) {
             isBusy = true;
 
             if (await send(button.dataset.homeworkDelete, { method: 'DELETE' })) {

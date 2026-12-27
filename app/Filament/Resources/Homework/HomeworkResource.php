@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Homework;
 
+use App\Enums\HomeworkSubmissionType;
 use App\Filament\Resources\Homework\Pages\ManageHomework;
 use App\Models\HomeworkSubmission;
 use BackedEnum;
@@ -66,7 +67,7 @@ class HomeworkResource extends Resource
                     ->wrap(),
                 TextColumn::make('files')
                     ->label('Số file')
-                    ->state(fn (HomeworkSubmission $record): int => $record->homeworkFiles()->count()),
+                    ->state(fn (HomeworkSubmission $record): string => $record->homeworkFiles()->whereNotNull('path')->count() ?: HomeworkSubmissionType::Manual->label()),
                 TextColumn::make('status')
                     ->label('Trạng thái')
                     ->badge()
