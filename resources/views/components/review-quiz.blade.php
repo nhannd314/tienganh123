@@ -234,14 +234,14 @@
             </div>
         </div>
 
-        <template data-tpl="answer"><x-answer-card :indicator="false" class="min-h-22! rounded-lg! border-3! px-5! py-4!"><span data-text class="whitespace-pre-line"></span></x-answer-card></template>
-        <template data-tpl="answer-correct"><x-answer-card state="correct" :indicator="false" class="min-h-22! rounded-lg! border-3! border-success! px-5! py-4!"><span data-text class="whitespace-pre-line"></span></x-answer-card></template>
-        <template data-tpl="answer-wrong"><x-answer-card state="wrong" :indicator="false" class="min-h-22! rounded-lg! border-3! border-danger! px-5! py-4!"><span data-text class="whitespace-pre-line"></span></x-answer-card></template>
+        <template data-tpl="answer"><x-answer-card :indicator="false" class="min-h-22! rounded-lg! border-3! justify-start! px-5! py-4! text-left!"><span data-text></span></x-answer-card></template>
+        <template data-tpl="answer-correct"><x-answer-card state="correct" :indicator="false" class="min-h-22! rounded-lg! border-3! border-success! justify-start! px-5! py-4! text-left!"><span data-text></span></x-answer-card></template>
+        <template data-tpl="answer-wrong"><x-answer-card state="wrong" :indicator="false" class="min-h-22! rounded-lg! border-3! border-danger! justify-start! px-5! py-4! text-left!"><span data-text></span></x-answer-card></template>
         <template data-tpl="letter"><input type="text" data-letter autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="size-13 rounded-lg border-3 border-line-default bg-surface-card text-center type-h1 text-fg-strong outline-none transition-interactive focus:border-primary focus:shadow-focus disabled:cursor-default sm:size-18"></template>
         <template data-tpl="letter-fixed"><span class="flex h-13 w-5 items-center justify-center type-h1 text-fg-muted sm:h-18"></span></template>
         <template data-tpl="alert-speak-low"><p class="text-center type-label-lg text-warning-text">Cố lên, lần sau sẽ tốt hơn!</p></template>
         <template data-tpl="alert-success"><p class="text-center type-label-lg text-success-text">Chính xác! Bạn giỏi quá!</p></template>
-        <template data-tpl="alert-danger"><p class="text-center type-label-lg text-danger-text">Chưa đúng rồi. Đáp án đúng là: <b data-correct-text class="font-semibold whitespace-pre-line"></b></p></template>
+        <template data-tpl="alert-danger"><p class="text-center type-label-lg text-danger-text">Chưa đúng rồi. Đáp án đúng là: <b data-correct-text class="font-semibold"></b></p></template>
 
         <script type="application/json" data-review-config>{!! json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @endif

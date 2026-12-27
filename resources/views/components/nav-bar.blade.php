@@ -60,7 +60,7 @@
                     $accountUser = auth()->user();
                     $accountMembership = $accountUser->activeMembership();
                     $accountLinks = [
-                        ['label' => 'Thành tích học tập', 'icon' => 'trophy', 'href' => route('profile.show')],
+                        ['label' => 'Nhiệm vụ học tập', 'icon' => 'list-checks', 'href' => route('profile.show'), 'isHighlighted' => true],
                         ['label' => 'Thông tin cá nhân', 'icon' => 'user-round-pen', 'href' => route('profile.show', ['tab' => 'info'])],
                         ['label' => 'Khóa học đã mua', 'icon' => 'shopping-bag', 'href' => route('profile.show', ['tab' => 'courses'])],
                         ['label' => 'Giới thiệu bạn bè', 'icon' => 'gift', 'href' => route('profile.show', ['tab' => 'affiliate'])],
@@ -99,8 +99,13 @@
                         </div>
 
                         @foreach ($accountLinks as $link)
-                            <a href="{{ $link['href'] }}" class="flex h-10 items-center gap-3 rounded-md px-3 type-label text-fg-body no-underline transition-interactive hover:bg-surface-hover hover:text-fg-body hover:no-underline">
-                                <x-icon :name="$link['icon']" size="md" class="text-fg-muted" />
+                            @php $isHighlighted = $link['isHighlighted'] ?? false; @endphp
+                            <a href="{{ $link['href'] }}" @class([
+                                'flex h-10 items-center gap-3 rounded-md px-3 type-label no-underline transition-interactive hover:no-underline',
+                                'bg-secondary-bg text-secondary-text hover:bg-secondary-bg-hover hover:text-secondary-text' => $isHighlighted,
+                                'text-fg-body hover:bg-surface-hover hover:text-fg-body' => ! $isHighlighted,
+                            ])>
+                                <x-icon :name="$link['icon']" size="md" :class="$isHighlighted ? 'text-secondary' : 'text-fg-muted'" />
                                 {{ $link['label'] }}
                             </a>
                         @endforeach
@@ -209,4 +214,8 @@
             @endauth
         </nav>
     </div>
+
+    @auth
+        <x-notification-dialog />
+    @endauth
 </header>

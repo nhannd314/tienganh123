@@ -17,7 +17,8 @@
             'title' => $word->word,
             'ipaUk' => $word->ipa_uk,
             'ipaUs' => $word->ipa_us,
-            'meaning' => $word->firstPlainMeaning(),
+            // Every meaning with its part of speech, one per line.
+            'meaning' => $word->allMeaningsLabel(),
             'image' => $word->image_url,
         ])
         ->values()
@@ -84,12 +85,12 @@
                         </div>
 
                         <div class="flex max-w-5xl flex-col items-center gap-3">
-                            <p data-repeat-title lang="en" class="text-5xl leading-tight font-bold text-balance md:text-7xl"></p>
+                            <p data-repeat-title lang="en" class="text-5xl leading-tight font-bold text-balance md:text-[60px]"></p>
                             <div class="flex items-center justify-center gap-3">
                                 <span data-repeat-accent class="rounded-full bg-secondary px-2.5 py-0.5 text-sm font-semibold text-white"></span>
                                 <p data-repeat-ipa class="font-ipa text-2xl text-white/80 md:text-4xl" style="font-family: var(--font-ipa)" hidden></p>
                             </div>
-                            <p data-repeat-meaning class="text-2xl text-balance text-white/90 md:text-4xl" hidden></p>
+                            <p data-repeat-meaning class="whitespace-pre-line text-2xl text-balance text-white/90 md:text-4xl" hidden></p>
                             {{-- Shown while paused; always takes its room so the word does not move when it appears. --}}
                             <span data-repeat-paused class="mt-2 opacity-0 inline-flex size-11 items-center justify-center rounded-full bg-white/15 md:size-12" aria-hidden="true">
                                 <i class="icon-play ml-0.5 text-2xl leading-none"></i>
@@ -169,7 +170,7 @@
                                 @if (filled($word->examples))
                                     <div class="max-md:group-not-data-[expanded]/vocab:hidden mt-3 flex flex-col gap-1.5">
                                         @foreach ($word->examples as $example)
-                                            <div class="text-[length:calc(var(--text-lg)*var(--vs,1))]">
+                                            <div class="text-[length:calc(var(--text-base)*var(--vs,1))]">
                                                 <p lang="en" class="text-fg-strong"><span class="text-fg-muted italic">e.g.</span> {{ $example['sentence'] ?? '' }}</p>
                                                 @if (filled($example['translation'] ?? null))
                                                     <p class="text-fg-muted">{{ $example['translation'] }}</p>

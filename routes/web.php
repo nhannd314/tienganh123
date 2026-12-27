@@ -17,6 +17,8 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FlashcardSetController;
 use App\Http\Controllers\FlashcardSetIndexController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HomeworkCompletionController;
+use App\Http\Controllers\HomeworkSubmissionController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonGameController;
 use App\Http\Controllers\LessonLearnersController;
@@ -110,6 +112,16 @@ Route::get('/khoa-hoc/{course:slug}/{unit:slug}/{lesson:slug}', LessonController
     ->scopeBindings()
     ->middleware(EnsureLessonAccess::class)
     ->name('lessons.show');
+Route::post('/khoa-hoc/{course:slug}/{unit:slug}/{lesson:slug}/bai-tap', HomeworkCompletionController::class)
+    ->scopeBindings()
+    ->middleware(['auth', EnsureLessonAccess::class])
+    ->name('lessons.homework.update');
+Route::post('/khoa-hoc/{course:slug}/{unit:slug}/{lesson:slug}/bai-tap/nop', [HomeworkSubmissionController::class, 'store'])
+    ->scopeBindings()
+    ->middleware(['auth', EnsureLessonAccess::class, 'throttle:30,1'])
+    ->name('lessons.homework.submissions.store');
+Route::get('/bai-nop/{submission}', [HomeworkSubmissionController::class, 'show'])->middleware('auth')->can('view', 'submission')->name('homework-submissions.show');
+Route::delete('/bai-nop/{submission}', [HomeworkSubmissionController::class, 'destroy'])->middleware('auth')->can('delete', 'submission')->name('homework-submissions.destroy');
 Route::get('/khoa-hoc/{course:slug}/{unit:slug}/{lesson:slug}/passage/{format}', [LessonController::class, 'exportPassage'])
     ->whereIn('format', ['pdf', 'word'])
     ->scopeBindings()

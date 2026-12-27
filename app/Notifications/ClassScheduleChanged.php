@@ -22,11 +22,12 @@ class ClassScheduleChanged extends Notification
     }
 
     /**
-     * @return array{title: string, body: string}
+     * @return array{title: string, body: string, class_session_id: int}
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'class_session_id' => $this->session->id,
             'title' => $this->isNew ? 'Lịch học và bài tập' : 'Lịch học và bài tập đã được cập nhật',
             'body' => $this->session->shift->getLabel().' ('.$this->session->shift->getTimeRange().') ngày '.$this->session->date->format('d/m/Y'),
         ];

@@ -66,8 +66,7 @@
                         <span data-learner-name class="truncate type-label font-semibold text-fg-strong"></span>
                         <span data-learner-activity class="truncate type-body-sm text-fg-muted"></span>
                     </span>
-                    {{-- Challenges are switched off for now: remove `hidden` to bring the button back. --}}
-                    <button type="button" hidden data-challenge-button title="Thách đấu"class="ml-auto flex size-9 flex-none cursor-pointer items-center justify-center rounded-full bg-danger-bg text-danger transition-interactive hover:bg-danger-bg-hover active:scale-95"><x-icon name="swords" size="sm" /></button>
+                    <button type="button" data-challenge-button title="Thách đấu" class="ml-auto flex size-9 flex-none cursor-pointer items-center justify-center rounded-full bg-danger-bg text-danger transition-interactive hover:bg-danger-bg-hover active:scale-95"><x-icon name="swords" size="sm" /></button>
                 </li>
             </template>
         @else

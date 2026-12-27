@@ -583,3 +583,59 @@ it('has nothing to export when the lesson has no passage', function () {
 
     $this->get(route('lessons.passage.export', [$lesson->unit->course, $lesson->unit, $lesson, 'pdf']))->assertNotFound();
 });
+
+it('shows the homework of the lesson with its attached files to download', function () {
+    $course = Course::factory()->published()->create();
+    $unit = Unit::factory()->for($course)->create();
+    $block = '<div data-type="customBlock" data-id="file" data-config="'.e(json_encode(['file' => 'lessons/homework-files/abc.pdf', 'file_name' => 'Worksheet 1.pdf'])).'"></div>';
+    $lesson = Lesson::factory()->published()->free()->for($unit)->create(['homework' => '<p>Write five sentences.</p>'.$block]);
+
+    $this->get(route('lessons.show', [$course, $unit, $lesson]))
+        ->assertOk()
+        ->assertSeeInOrder(['Bài tập về nhà', 'Write five sentences.', 'Worksheet 1.pdf'])
+        ->assertSee('lessons/homework-files/abc.pdf', false)
+        ->assertSee('download="Worksheet 1.pdf"', false)
+        ->assertSee('class="rich-file ', false)
+        ->assertSee('Tải Worksheet 1.pdf')
+        ->assertSee('class="icon-file-text ', false);
+});
+
+it('has no homework section on a lesson without homework', function () {
+    $course = Course::factory()->published()->create();
+    $unit = Unit::factory()->for($course)->create();
+    $lesson = Lesson::factory()->published()->free()->for($unit)->create();
+
+    $this->get(route('lessons.show', [$course, $unit, $lesson]))->assertOk()->assertDontSee('Bài tập về nhà');
+});
+
+it('lets a signed-in learner tick the homework as done and undo it', function () {
+    $course = Course::factory()->published()->create();
+    $unit = Unit::factory()->for($course)->create();
+    $lesson = Lesson::factory()->published()->free()->for($unit)->create(['homework' => '<p>Write five sentences.</p>']);
+    $user = User::factory()->create();
+    $url = route('lessons.homework.update', [$course, $unit, $lesson]);
+
+    $this->post($url, ['done' => 1])->assertRedirect(route('login'));
+
+    $this->actingAs($user);
+
+    $this->post($url, ['done' => 1])->assertRedirect(route('lessons.show', [$course, $unit, $lesson]).'#homework');
+    $this->post($url, ['done' => 1]);
+
+    expect($user->doneHomeworkLessons()->pluck('lessons.id')->all())->toBe([$lesson->id]);
+
+    $this->post($url, ['done' => 0]);
+
+    expect($user->doneHomeworkLessons()->count())->toBe(0);
+});
+
+it('does not let a learner tick the homework of a lesson they may not learn', function () {
+    $course = Course::factory()->published()->priced()->create();
+    $unit = Unit::factory()->for($course)->create();
+    $lesson = Lesson::factory()->published()->for($unit)->create(['homework' => '<p>Paid.</p>']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('lessons.homework.update', [$course, $unit, $lesson]), ['done' => 1])->assertForbidden();
+
+    expect($user->doneHomeworkLessons()->count())->toBe(0);
+});

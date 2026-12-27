@@ -14,7 +14,7 @@ class UpdateClassScheduleSlotRequest extends FormRequest
     }
 
     /**
-     * The slot (a date, which must be in the month shown, and a shift from 1 to 5), the classroom that studies in it and an optional note and homework (a text and/or a lesson); no classroom empties the slot.
+     * The slot (a date, which must be in the month shown, and a shift from 1 to 5), the classroom that studies in it and an optional note for the admin, note for the learners and lessons of any courses and units; no classroom empties the slot.
      *
      * @return array<string, list<mixed>>
      */
@@ -31,8 +31,9 @@ class UpdateClassScheduleSlotRequest extends FormRequest
             'shift' => ['required', 'integer', 'between:1,5'],
             'classroom_id' => ['nullable', 'integer', Rule::exists('classrooms', 'id')],
             'note' => ['nullable', 'string', 'max:500'],
-            'homework' => ['nullable', 'string', 'max:2000'],
-            'lesson_id' => ['nullable', 'integer', Rule::exists('lessons', 'id')],
+            'student_note' => ['nullable', 'string', 'max:2000'],
+            'lesson_ids' => ['nullable', 'array'],
+            'lesson_ids.*' => ['integer', 'distinct', Rule::exists('lessons', 'id')],
         ];
     }
 }

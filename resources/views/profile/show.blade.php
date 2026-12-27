@@ -1,6 +1,6 @@
 @php
     $menu = [
-        'achievements' => ['label' => 'Thành tích học tập', 'icon' => 'trophy'],
+        'achievements' => ['label' => 'Nhiệm vụ học tập', 'icon' => 'list-checks'],
         'info' => ['label' => 'Thông tin cá nhân', 'icon' => 'user-round-pen'],
         'courses' => ['label' => 'Khóa học đã mua', 'icon' => 'shopping-bag'],
         'affiliate' => ['label' => 'Giới thiệu bạn bè', 'icon' => 'gift'],
@@ -17,7 +17,7 @@
     <h1 class="type-h1 text-fg-strong">Hồ sơ của bạn</h1>
 
     <div class="flex flex-wrap items-start gap-6">
-        <aside class="flex flex-[1_1_360px] flex-col gap-5 rounded-lg border border-line-subtle bg-surface-card p-5 shadow-card max-[900px]:max-w-none min-[900px]:max-w-90">
+        <aside class="flex flex-[1_1_320px] flex-col gap-5 rounded-lg border border-line-subtle bg-surface-card p-5 shadow-card max-[900px]:max-w-none min-[900px]:max-w-80">
             <div class="flex items-center gap-4">
                 @if ($user->avatar_url)
                     <img src="{{ $user->avatar_url }}" alt="" class="size-16 flex-none rounded-full border-2 border-primary-border object-cover">
@@ -63,6 +63,8 @@
 
         <div class="flex min-w-[min(100%,560px)] flex-[999_1_560px] flex-col gap-6">
             @if ($tab === 'achievements')
+                @include('profile.study-tasks')
+
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4">
                     @foreach ([
                         ['icon' => 'book-check', 'label' => 'Bài học đã hoàn thành', 'value' => $stats['lessons'], 'tone' => 'primary'],
@@ -94,7 +96,7 @@
                             @php $tone = $courseTones[$loop->index % count($courseTones)] @endphp
                             <div class="flex min-w-0 flex-col gap-2">
                                 <div class="flex items-baseline justify-between gap-4">
-                                    <a href="{{ route('courses.show', $progress['course']) }}" class="type-label-lg text-fg-strong no-underline hover:text-primary hover:no-underline">{{ $progress['course']->title }}</a>
+                                    <a href="{{ route('courses.show', $progress['course']) }}" class="type-label-xl text-fg-strong no-underline hover:text-primary hover:no-underline">{{ $progress['course']->title }}</a>
                                     <span class="type-label {{ $toneTextClasses[$tone] }}">{{ $progress['percent'] }}%</span>
                                 </div>
                                 <x-progress-bar :value="$progress['percent']" :tone="$tone" size="md" :label="$progress['course']->title" />
@@ -118,7 +120,7 @@
                             @foreach ($recentReviews as $review)
                                 @php $percent = $lessonPercents->get($review->lesson_id, 0) @endphp
                                 <li class="flex min-w-0 flex-col gap-1 border-b border-line-subtle py-4">
-                                    <b class="type-label-lg truncate text-fg-strong">{{ $review->lesson->title }}</b>
+                                    <b class="type-label-xl truncate text-fg-strong">{{ $review->lesson->title }}</b>
                                     <span class="type-body-sm text-fg-muted">Phần {{ $review->step }} · {{ $review->total }} câu</span>
                                     <div class="mt-1 flex items-center gap-3">
                                         <x-progress-bar :value="$percent" :tone="$percent === 100 ? 'success' : 'primary'" class="min-w-0 flex-1" :label="'Hoàn thành '.$percent.'%'" />

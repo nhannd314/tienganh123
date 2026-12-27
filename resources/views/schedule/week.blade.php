@@ -54,26 +54,28 @@
                                     </th>
                                     @foreach ($days as $day)
                                         @php $session = $scheduledSessions->get($day->toDateString().'|'.$shift->value); @endphp
-                                        <td class="h-11 border border-line-strong bg-white p-0 text-center align-middle">
+                                        <td class="h-11 border border-line-strong bg-white p-0 text-center align-middle" @if ($session && (filled($session->student_note) || $session->lessons->isNotEmpty())) data-schedule-hover @endif>
                                             @if ($session)
                                                 @php
                                                     // The note is for the admin only.
-                                                    $lesson = $session->lesson;
-                                                    $hasDetails = filled($session->homework) || $lesson !== null;
-                                                    $isLessonOpen = $lesson?->is_published && $lesson->unit?->course?->is_published;
+                                                    $hasDetails = filled($session->student_note) || $session->lessons->isNotEmpty();
+                                                    $lessons = $session->lessons->map(fn (\App\Models\Lesson $lesson): array => [
+                                                        'title' => implode(' · ', array_filter([$lesson->unit?->course?->title, $lesson->unit?->title, $lesson->title])),
+                                                        'url' => $lesson->is_published && $lesson->unit?->course?->is_published ? route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]) : null,
+                                                    ]);
                                                     $slotTitle = $shift->getLabel().' · '.$day->format('d/m/Y');
                                                 @endphp
                                                 @if ($hasDetails)
-                                                    {{-- Opens x-schedule-view-dialog (see resources/js/class-schedule.js); the lesson links to its page only once it is published. --}}
+                                                    <x-schedule-hover-card :session="$session" />
+                                                    {{-- Opens x-schedule-view-dialog (see resources/js/class-schedule.js); a lesson links to its page only once it is published. --}}
                                                     <button
                                                         type="button"
                                                         data-schedule-view-button
                                                         data-title="{{ $slotTitle }}"
                                                         data-classroom-name="{{ $session->classroom->name }}"
-                                                        data-homework="{{ $session->homework }}"
-                                                        data-lesson-title="{{ $lesson ? implode(' · ', array_filter([$lesson->unit?->course?->title, $lesson->unit?->title, $lesson->title])) : '' }}"
-                                                        data-lesson-url="{{ $isLessonOpen ? route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]) : '' }}"
-                                                        aria-label="Xem bài học và bài tập: {{ $session->classroom->name }}, {{ $slotTitle }}"
+                                                        data-student-note="{{ $session->student_note }}"
+                                                        data-lessons="{{ $lessons->isEmpty() ? '' : $lessons->toJson(JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
+                                                        aria-label="Xem bài học và ghi chú: {{ $session->classroom->name }}, {{ $slotTitle }}"
                                                         class="relative flex h-full min-h-11 w-full cursor-pointer items-center justify-center px-1 py-0.5 transition-interactive hover:bg-ink-50"
                                                     >
                                                         <span class="max-w-full min-w-[70px] truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
@@ -96,6 +98,7 @@
     </div>
 
     <x-schedule-view-dialog />
+    <x-schedule-tooltip />
 
     @vite('resources/js/class-schedule.js')
 

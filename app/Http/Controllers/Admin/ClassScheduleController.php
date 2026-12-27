@@ -20,9 +20,9 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * The class timetable (/schedule). An admin sees a month: one table per week (Monday to Sunday), a row per shift, and the classrooms that study
- * in each slot (one class per slot), with its note and homework. Clicking a slot opens a dialog to choose the classroom, write the note and give the homework (see
+ * in each slot (one class per slot), with its notes and lessons. Clicking a slot opens a dialog to choose the classroom, write the notes and pick the lessons (see
  * resources/js/class-schedule.js). A signed-in user of a class sees two read-only tables, last week and this week, with the
- * slots, lessons and homework of their class only (see week); a guest is sent to sign in.
+ * slots, notes and lessons of their class only (see week); a guest is sent to sign in.
  */
 class ClassScheduleController extends Controller
 {
@@ -48,7 +48,7 @@ class ClassScheduleController extends Controller
         $last = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
 
         $scheduledSessions = ClassSession::query()
-            ->with(['classroom', 'lesson.unit.course'])
+            ->with(['classroom', 'lessons.unit.course'])
             ->whereDate('date', '>=', $first->toDateString())
             ->whereDate('date', '<=', $last->toDateString())
             ->get()
@@ -64,13 +64,13 @@ class ClassScheduleController extends Controller
             'shiftCounts' => $this->shiftCountsOf($month),
             'feePerShift' => self::FEE_PER_SHIFT,
             'shifts' => ClassShift::cases(),
-            'homeworkCourses' => $this->homeworkCourses($scheduledSessions->pluck('lesson_id')->filter()->unique()->values()->all()),
+            'homeworkCourses' => $this->homeworkCourses($scheduledSessions->flatMap(fn (ClassSession $session) => $session->lessons->modelKeys())->unique()->values()->all()),
         ]);
     }
 
     /**
-     * The courses, units and lessons the homework lesson is chosen from: the published lessons, plus those already given in
-     * the sessions shown, so saving a slot again never loses its lesson. Units and courses left without a lesson are skipped.
+     * The courses, units and lessons the lessons of a slot are chosen from: the published lessons, plus those already given in
+     * the sessions shown, so saving a slot again never loses its lessons. Units and courses left without a lesson are skipped.
      *
      * @param  list<int>  $givenLessonIds
      * @return list<array{id: int, title: string, units: list<array{id: int, title: string, lessons: list<array{id: int, title: string}>}>}>
@@ -114,7 +114,7 @@ class ClassScheduleController extends Controller
             'hasClassroom' => $user->classroom_id !== null,
             'weeks' => $user->classroom_id === null ? [] : $weeks,
             'scheduledSessions' => ClassSession::query()
-                ->with(['classroom', 'lesson.unit.course'])
+                ->with(['classroom', 'lessons.unit.course'])
                 ->where('classroom_id', $user->classroom_id)
                 ->whereDate('date', '>=', $thisMonday->subWeek()->toDateString())
                 ->whereDate('date', '<=', $thisMonday->endOfWeek(CarbonImmutable::SUNDAY)->toDateString())
@@ -125,9 +125,9 @@ class ClassScheduleController extends Controller
     }
 
     /**
-     * Set the classroom of one slot (a slot holds one class at most) with its note and homework; no classroom empties the slot.
-     * The learners of the class are notified when the slot is added or its homework or lesson changes (the note is
-     * for the admin only).
+     * Set the classroom of one slot (a slot holds one class at most) with its notes and lessons; no classroom empties the slot.
+     * The learners of the class are notified when the slot is added or its note for learners or lessons change (the other
+     * note is for the admin only).
      */
     public function update(UpdateClassScheduleSlotRequest $request): RedirectResponse
     {
@@ -135,8 +135,8 @@ class ClassScheduleController extends Controller
         $shift = (int) $request->validated('shift');
         $classroomId = $request->validated('classroom_id');
         $note = $request->validated('note');
-        $homework = $request->validated('homework');
-        $lessonId = $request->validated('lesson_id');
+        $studentNote = $request->validated('student_note');
+        $lessonIds = array_map(intval(...), $request->validated('lesson_ids') ?? []);
 
         $slot = ClassSession::query()->whereDate('date', $date)->where('shift', $shift);
 
@@ -148,15 +148,17 @@ class ClassScheduleController extends Controller
             $session->fill([
                 'classroom_id' => (int) $classroomId,
                 'note' => filled($note) ? trim($note) : null,
-                'homework' => filled($homework) ? trim($homework) : null,
-                'lesson_id' => filled($lessonId) ? (int) $lessonId : null,
+                'student_note' => filled($studentNote) ? trim($studentNote) : null,
             ]);
 
             $isNew = ! $session->exists;
 
-            $isNews = $session->isDirty(['classroom_id', 'homework', 'lesson_id']);
+            $isNews = $session->isDirty(['classroom_id', 'student_note']);
 
             $session->save();
+
+            $lessonChanges = $session->lessons()->sync($lessonIds);
+            $isNews = $isNews || $lessonChanges['attached'] !== [] || $lessonChanges['detached'] !== [];
 
             if ($isNews) {
                 Notification::send(User::query()->where('classroom_id', $session->classroom_id)->get(), new ClassScheduleChanged($session, $isNew));

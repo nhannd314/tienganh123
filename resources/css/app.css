@@ -439,3 +439,9 @@
     pointer-events: none;
     user-select: none;
 }
+
+/* The download button of a file attached in a rich editor (FileBlock): not underlined like the other links of the text around it. Unlayered, so it wins over those utilities. */
+a.rich-file-download,
+a.rich-file-download:hover {
+    text-decoration: none;
+}

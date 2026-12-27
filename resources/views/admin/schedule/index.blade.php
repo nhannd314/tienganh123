@@ -72,7 +72,11 @@
                                     </th>
                                         @foreach ($week as $day)
                                             @php($session = $scheduledSessions->get($day['date'].'|'.$shift->value))
-                                            <td class="h-11 border border-line-strong p-0 align-middle">
+                                            @php($hasDetails = $session && (filled($session->note) || filled($session->student_note) || $session->lessons->isNotEmpty()))
+                                            <td class="h-11 border border-line-strong p-0 align-middle" @if ($hasDetails) data-schedule-hover @endif>
+                                                @if ($hasDetails)
+                                                    <x-schedule-hover-card :session="$session" with-admin-note />
+                                                @endif
                                                 <button
                                                     type="button"
                                                     @disabled(! $day['inMonth'])
@@ -82,8 +86,8 @@
                                                     data-title="{{ $shift->getLabel() }} · {{ \Illuminate\Support\Carbon::parse($day['date'])->format('d/m/Y') }}"
                                                     data-classroom="{{ $session?->classroom_id }}"
                                                     data-note="{{ $session?->note }}"
-                                                    data-homework="{{ $session?->homework }}"
-                                                    data-lesson="{{ $session?->lesson_id }}"
+                                                    data-student-note="{{ $session?->student_note }}"
+                                                    data-lessons="{{ $session?->lessons->pluck('id')->implode(',') }}"
                                                     @class([
                                                         'relative flex h-full min-h-11 w-full flex-col justify-center gap-1 px-1 py-0.5 text-center transition-interactive',
                                                         'cursor-pointer bg-white hover:bg-ink-50' => $day['inMonth'],
@@ -94,7 +98,7 @@
                                                 >
                                                     @if ($session)
                                                         <span class="max-w-full min-w-[70px] self-center truncate rounded-sm border px-2 py-0.5 type-body font-medium" style="{{ $session->classroom->badgeStyle() }}">{{ $session->classroom->name }}</span>
-                                                        @if (filled($session->note) || filled($session->homework) || $session->lesson_id)
+                                                        @if ($hasDetails)
                                                             <span class="absolute top-1 right-1 size-2 rounded-full bg-primary" aria-hidden="true"></span>
                                                         @endif
                                                     @endif
@@ -148,6 +152,8 @@
         </div>
     </div>
 
+    <x-schedule-tooltip />
+
     <dialog data-schedule-dialog data-courses='@json($homeworkCourses)' class="m-auto w-full max-w-md rounded-lg bg-surface-card p-0 shadow-card backdrop:bg-ink-900/50">
         <form method="POST" action="{{ route('admin.schedule.update') }}" class="flex flex-col gap-4 p-6">
             @csrf
@@ -170,7 +176,7 @@
             </label>
 
             <label class="grid gap-2">
-                <span class="type-label text-fg-body">Ghi chú</span>
+                <span class="type-label text-fg-body">Ghi chú (chỉ admin thấy)</span>
                 <input
                     type="text"
                     name="note"
@@ -181,8 +187,8 @@
             </label>
 
             <label class="grid gap-2">
-                <span class="type-label text-fg-body">Bài tập về nhà</span>
-                <textarea name="homework" rows="3" maxlength="2000" data-schedule-homework class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50"></textarea>
+                <span class="type-label text-fg-body">Ghi chú cho học sinh</span>
+                <textarea name="student_note" rows="3" maxlength="2000" data-schedule-student-note class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50"></textarea>
             </label>
 
             <fieldset class="grid gap-2">
@@ -193,9 +199,25 @@
                 <select data-schedule-unit aria-label="Unit" class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50">
                     <option value="">— Chọn unit —</option>
                 </select>
-                <select name="lesson_id" data-schedule-lesson aria-label="Bài học" class="type-body min-w-0 rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body disabled:bg-surface-disabled disabled:opacity-50">
-                    <option value="">— Chọn bài học —</option>
-                </select>
+                <div data-schedule-lessons role="group" aria-label="Bài học" class="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-sm border border-line-strong bg-surface-card px-3 py-2 has-disabled:bg-surface-disabled has-disabled:opacity-50" hidden></div>
+                <template data-schedule-lesson-option>
+                    <label class="flex items-start gap-2 type-body text-fg-body">
+                        <input type="checkbox" class="mt-1 shrink-0">
+                        <span class="min-w-0 break-words"></span>
+                    </label>
+                </template>
+                {{-- Every lesson picked, whatever course and unit is shown above; these are what the form posts. --}}
+                <div data-schedule-selected class="flex flex-col gap-2" hidden>
+                    <span class="type-label text-fg-body">Đã chọn</span>
+                    <ul data-schedule-selected-list class="flex max-h-40 flex-col gap-1 overflow-y-auto"></ul>
+                </div>
+                <template data-schedule-selected-item>
+                    <li class="flex items-start gap-2 type-body-sm text-fg-body">
+                        <input type="hidden" name="lesson_ids[]">
+                        <span class="min-w-0 flex-1 break-words"></span>
+                        <button type="button" class="shrink-0 cursor-pointer px-1 text-fg-muted hover:text-danger disabled:cursor-not-allowed disabled:opacity-50">✕</button>
+                    </li>
+                </template>
             </fieldset>
 
             <div class="flex justify-end gap-3">

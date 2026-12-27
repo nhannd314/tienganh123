@@ -18,7 +18,6 @@
 @endphp
 
 <x-layouts.app
-    hide-leaderboard
     page-title="TiếngAnhPro — Học tiếng Anh vui cho bé qua video, flashcard và bài tập"
     description="Học tiếng Anh vui mỗi ngày cùng TiếngAnhPro: bài học video sinh động, từ vựng có hình minh họa, flashcard và bài tập đa dạng giúp bé nhớ lâu, học giỏi."
 >

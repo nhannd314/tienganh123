@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\AudioBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\FileBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use App\Models\Course;
@@ -55,6 +56,9 @@ class LessonController extends Controller
             'descriptionHtml' => filled($lesson->description) ? RichContentRenderer::make($lesson->description)->toHtml() : '',
             'passageHtml' => $this->richContentHtml($lesson->passage, 'passage-word-'),
             'contentHtml' => $this->richContentHtml($lesson->content, 'word-'),
+            'homeworkHtml' => $this->richContentHtml($lesson->homework, 'homework-word-'),
+            'isHomeworkDone' => $request->user()?->doneHomeworkLessons()->whereKey($lesson->id)->exists() ?? false,
+            'homeworkSubmissions' => $request->user() && filled($lesson->homework) ? $request->user()->homeworkSubmissionsFor($lesson) : collect(),
             'attachments' => $this->attachments($lesson),
             'progress' => $request->user() ? $lesson->reviewProgress($request->user()) : null,
             'enrollCourse' => $course->needsEnrollmentBy($request->user()) ? $course : null,
@@ -177,7 +181,7 @@ class LessonController extends Controller
         }
 
         $html = RichContentRenderer::make($content)
-            ->customBlocks([YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
+            ->customBlocks([FileBlock::class, YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
             ->fileAttachmentsDisk('public')
             ->fileAttachmentsVisibility('public')
             ->toHtml();

@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['classroom_id', 'date', 'shift', 'note', 'homework', 'lesson_id'])]
+#[Fillable(['classroom_id', 'date', 'shift', 'note', 'student_note'])]
 class ClassSession extends Model
 {
     /** @use HasFactory<ClassSessionFactory> */
@@ -35,12 +36,16 @@ class ClassSession extends Model
     }
 
     /**
-     * The lesson given as homework, if any.
+     * The lessons to do, in the order of their course, then unit, then lesson.
      *
-     * @return BelongsTo<Lesson, $this>
+     * @return BelongsToMany<Lesson, $this>
      */
-    public function lesson(): BelongsTo
+    public function lessons(): BelongsToMany
     {
-        return $this->belongsTo(Lesson::class);
+        return $this->belongsToMany(Lesson::class)
+            ->orderBy(Course::query()->select('courses.sort_order')->join('units', 'units.course_id', '=', 'courses.id')->whereColumn('units.id', 'lessons.unit_id'))
+            ->orderBy(Unit::query()->select('units.sort_order')->whereColumn('units.id', 'lessons.unit_id'))
+            ->orderBy('lessons.unit_id')
+            ->orderBy('lessons.sort_order')->orderBy('lessons.created_at')->orderBy('lessons.id');
     }
 }

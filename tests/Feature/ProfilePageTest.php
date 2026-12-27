@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Classroom;
+use App\Models\ClassSession;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonReview;
@@ -25,7 +27,7 @@ it('shows the avatar opening the account menu in the header of a signed-in visit
     $this->actingAs($user)->get(route('courses.index'))
         ->assertSee('Tài khoản của Nguyễn Minh An')
         ->assertSee('data-toggle="nav-account-menu"', false)
-        ->assertSeeInOrder(['id="nav-account-menu"', 'an@example.com', 'Membership', 'Thành tích học tập', 'Thông tin cá nhân', 'Khóa học đã mua', 'Đăng xuất'], false)
+        ->assertSeeInOrder(['id="nav-account-menu"', 'an@example.com', 'Membership', 'Nhiệm vụ học tập', 'Thông tin cá nhân', 'Khóa học đã mua', 'Đăng xuất'], false)
         ->assertSee('href="'.route('profile.show', ['tab' => 'info']).'"', false)
         ->assertSee('action="'.route('logout').'"', false);
 });
@@ -56,10 +58,41 @@ it('shows the achievements by default', function () {
 
     $this->actingAs($user)->get(route('profile.show'))
         ->assertOk()
-        ->assertSee('Thành tích học tập')
+        ->assertSee('Nhiệm vụ học tập')
         ->assertSee('Hello English')
         ->assertSee('10 câu')
         ->assertDontSee('9/10');
+});
+
+it('lists the homework and lessons of the class until a lesson is reviewed beyond 80 percent', function () {
+    $this->travelTo('2026-03-11');
+    $classroom = Classroom::factory()->create();
+    $user = User::factory()->create(['classroom_id' => $classroom->id]);
+    $unit = Unit::factory()->for(Course::factory()->published())->create();
+    $lesson = fn (string $title, array $attributes = []): Lesson => Lesson::factory()->published()->free()->for($unit)->create(['title' => $title, ...$attributes]);
+    $todo = $lesson('Still To Review', ['homework' => '<p>Write five sentences.</p>']);
+    $done = $lesson('Already Reviewed');
+    $future = $lesson('Given Next Week');
+    $others = $lesson('Given To Another Class');
+
+    ClassSession::factory()->hasAttached([$todo, $done])->create(['classroom_id' => $classroom->id, 'date' => '2026-03-10']);
+    ClassSession::factory()->hasAttached($future)->create(['classroom_id' => $classroom->id, 'date' => '2026-03-18']);
+    ClassSession::factory()->hasAttached($others)->create(['date' => '2026-03-10']);
+
+    // Every basic part passed: 100%.
+    foreach (range(1, Lesson::REVIEW_PARTS) as $step) {
+        LessonReview::factory()->create(['user_id' => $user->id, 'lesson_id' => $done->id, 'step' => $step, 'correct' => 10, 'total' => 10]);
+    }
+
+    $this->actingAs($user)->get(route('profile.show'))
+        ->assertOk()
+        ->assertViewHas('tasks', fn ($tasks): bool => $tasks->pluck('lesson.id')->all() === [$todo->id])
+        ->assertSee(route('lessons.show', [$todo->unit->course, $todo->unit, $todo]).'#homework', false)
+        ->assertSeeInOrder(['Bài tập cần làm', 'Still To Review', 'Write five sentences.', 'Xem bài tập', 'Bài học cần ôn tập', 'Still To Review']);
+
+    $user->doneHomeworkLessons()->attach($todo);
+
+    $this->get(route('profile.show'))->assertDontSee('Write five sentences.')->assertSee('Still To Review');
 });
 
 it('counts a course as joined once the learner studied one of its lessons', function () {

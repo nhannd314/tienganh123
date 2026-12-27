@@ -1774,3 +1774,80 @@ if (achievementToasts) {
         });
     });
 }
+
+// x-notification-bell: clicking a notification opens its details in x-notification-dialog. The server marks it read, so both
+// bells of the header (desktop and mobile) are updated. Without the details the link is simply followed.
+const notificationDialog = document.querySelector('[data-notification-dialog]');
+
+if (notificationDialog) {
+    const content = notificationDialog.querySelector('[data-notification-content]');
+
+    const markRead = (href) => {
+        document.querySelectorAll('[data-notification-bell]').forEach((bell) => {
+            const link = bell.querySelector(`a[href="${href}"]`);
+
+            if (!link || !('unread' in link.dataset)) {
+                return;
+            }
+
+            delete link.dataset.unread;
+
+            const count = Number(bell.dataset.notificationBell) - 1;
+            const badge = bell.querySelector('[data-badge]');
+            const button = bell.querySelector('[data-toggle]');
+            const label = count > 0 ? `Thông báo (${count} mới)` : 'Thông báo';
+
+            bell.dataset.notificationBell = count;
+            button.setAttribute('aria-label', label);
+            button.title = label;
+
+            if (count === 0) {
+                badge?.remove();
+            } else if (badge) {
+                badge.textContent = count > 9 ? '9+' : count;
+                badge.setAttribute('aria-label', `${count} thông báo mới`);
+            }
+        });
+    };
+
+    document.addEventListener('click', async (event) => {
+        const link = event.target.closest('[data-notification-bell] a[href]');
+
+        // A click meant for a new tab is left to the browser.
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return;
+        }
+
+        event.preventDefault();
+
+        try {
+            const response = await fetch(link.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+
+            if (!response.ok || response.redirected) {
+                throw new Error(response.status);
+            }
+
+            content.innerHTML = await response.text();
+        } catch {
+            window.location.href = link.href;
+
+            return;
+        }
+
+        markRead(link.getAttribute('href'));
+        notificationDialog.showModal();
+    });
+
+    notificationDialog.querySelector('[data-notification-close]').addEventListener('click', () => notificationDialog.close());
+    // A click on the backdrop lands on the dialog itself.
+    notificationDialog.addEventListener('click', (event) => event.target === notificationDialog && notificationDialog.close());
+    // Audio or video of the homework stops with the popup.
+    notificationDialog.addEventListener('close', () => content.replaceChildren());
+}
+
+/* Handing in homework on the lesson page (see homework.js). */
+const homework = document.querySelector('[data-homework]');
+
+if (homework) {
+    import('./homework').then(({ startHomework }) => startHomework(homework));
+}

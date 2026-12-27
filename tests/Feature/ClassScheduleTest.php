@@ -36,18 +36,18 @@ it('shows no timetable to a user without a class', function () {
         ->assertDontSee('<table', false);
 });
 
-it('shows the class of the user last week and this week with its notes, homework and lessons', function () {
+it('shows the class of the user last week and this week with its notes for learners and lessons', function () {
     $this->travelTo('2026-03-11');
     [$own, $other] = Classroom::factory()->count(2)->sequence(['name' => 'Own Class'], ['name' => 'Other Class'])->create();
     $lesson = Lesson::factory()->published()->for(Unit::factory()->for(Course::factory()->published()))->create(['title' => 'Homework Lesson']);
 
     foreach ([['2026-02-24', $own, 'Too old'], ['2026-03-04', $own, 'Last week'], ['2026-03-10', $own, 'This week'], ['2026-03-11', $other, 'Not mine']] as [$date, $classroom, $note]) {
-        ClassSession::factory()->create(['classroom_id' => $classroom->id, 'date' => $date, 'shift' => ClassShift::First, 'note' => $note.' note', 'homework' => $note.' homework', 'lesson_id' => $lesson->id]);
+        ClassSession::factory()->hasAttached($lesson)->create(['classroom_id' => $classroom->id, 'date' => $date, 'shift' => ClassShift::First, 'note' => $note.' note', 'student_note' => $note.' for you']);
     }
 
     $this->actingAs(classMember($own))->get('/schedule')
         ->assertOk()
-        ->assertSeeInOrder(['Tuần trước', '02/03 - 08/03/2026', 'Last week homework', 'Homework Lesson', 'Tuần này', '09/03 - 15/03/2026', 'This week homework'])
+        ->assertSeeInOrder(['Tuần trước', '02/03 - 08/03/2026', 'Last week for you', 'Homework Lesson', 'Tuần này', '09/03 - 15/03/2026', 'This week for you'])
         ->assertSee(route('lessons.show', [$lesson->unit->course, $lesson->unit, $lesson]), false)
         ->assertDontSee('Too old')
         ->assertDontSee('week note')
@@ -76,6 +76,16 @@ it('shows the classrooms scheduled in the requested month', function () {
 
     expect($scheduledIn('2026-03')->classroom->name)->toBe('IELTS Sunrise')
         ->and($scheduledIn('2026-05'))->toBeNull();
+});
+
+it('puts the notes and lessons of a slot in its hover card, for the admin with their own note', function () {
+    $lesson = Lesson::factory()->published()->create(['title' => 'Hover Lesson']);
+    ClassSession::factory()->hasAttached($lesson)->create(['date' => '2026-03-10', 'shift' => ClassShift::First, 'note' => 'Private reminder', 'student_note' => 'Bring a pencil']);
+
+    $this->actingAs(User::factory()->admin()->create())->get('/schedule?month=2026-03')
+        ->assertOk()
+        ->assertSee('data-schedule-hover-card', false)
+        ->assertSeeInOrder(['Private reminder', 'Bring a pencil', 'Hover Lesson']);
 });
 
 it('splits the month into Monday to Sunday weeks', function () {
@@ -158,24 +168,50 @@ it('shows the hours of each shift', function () {
     $this->actingAs(User::factory()->admin()->create())->get('/schedule')->assertSee('7h30 - 9h30')->assertSee('19h30 - 21h30');
 });
 
-it('saves the homework of a slot and offers its lessons by course and unit', function () {
+it('saves the learner note of a slot and offers its lessons by course and unit', function () {
     $classroom = Classroom::factory()->create();
     $unit = Unit::factory()->for(Course::factory()->published())->create();
     $lesson = Lesson::factory()->published()->for($unit)->create();
+    $second = Lesson::factory()->published()->for($unit)->create();
     Lesson::factory()->for($unit)->create();
 
     $this->actingAs(User::factory()->admin()->create())
-        ->put('/schedule', ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id, 'homework' => ' Viết 5 câu ', 'lesson_id' => $lesson->id])
+        ->put('/schedule', ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id, 'student_note' => ' Viết 5 câu ', 'lesson_ids' => [$lesson->id, $second->id]])
         ->assertSessionHasNoErrors();
 
     expect(ClassSession::query()->sole())
-        ->homework->toBe('Viết 5 câu')
-        ->lesson_id->toBe($lesson->id);
+        ->student_note->toBe('Viết 5 câu')
+        ->lessons->modelKeys()->toBe([$lesson->id, $second->id]);
 
-    $courses = $this->get('/schedule?month=2026-03')->assertOk()->assertSee('Bài tập về nhà')->viewData('homeworkCourses');
+    $courses = $this->get('/schedule?month=2026-03')->assertOk()->assertSee('Ghi chú cho học sinh')->viewData('homeworkCourses');
 
-    expect($courses[0]['units'][0]['lessons'])->toHaveCount(1)
-        ->and($courses[0]['units'][0]['lessons'][0]['id'])->toBe($lesson->id);
+    expect(array_column($courses[0]['units'][0]['lessons'], 'id'))->toBe([$lesson->id, $second->id]);
+});
+
+it('saves lessons of different courses and units, in course then unit order', function () {
+    $classroom = Classroom::factory()->create();
+    [$later, $earlier] = collect([2, 1])->map(fn (int $order): Lesson => Lesson::factory()->published()
+        ->for(Unit::factory()->for(Course::factory()->published()->state(['sort_order' => $order])))
+        ->create())->all();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put('/schedule', ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id, 'lesson_ids' => [$later->id, $earlier->id]])
+        ->assertSessionHasNoErrors();
+
+    expect(ClassSession::query()->sole()->lessons->modelKeys())->toBe([$earlier->id, $later->id]);
+});
+
+it('notifies the learners when only the homework lessons change', function () {
+    $classroom = Classroom::factory()->create();
+    $member = classMember($classroom);
+    $lesson = Lesson::factory()->published()->create();
+    $slot = ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id];
+
+    $this->actingAs(User::factory()->admin()->create())->put('/schedule', $slot);
+    $this->put('/schedule', [...$slot, 'lesson_ids' => [$lesson->id]]);
+    $this->put('/schedule', [...$slot, 'lesson_ids' => [$lesson->id]]);
+
+    expect($member->notifications()->count())->toBe(2);
 });
 
 it('notifies the learners of the class when a slot is added or changed, until each one is opened', function () {
@@ -189,7 +225,7 @@ it('notifies the learners of the class when a slot is added or changed, until ea
     $this->actingAs($admin)->put('/schedule', $slot);
     $this->put('/schedule', $slot);
     $this->put('/schedule', [...$slot, 'note' => 'Riêng admin']);
-    $this->put('/schedule', [...$slot, 'note' => 'Riêng admin', 'homework' => 'Học từ mới']);
+    $this->put('/schedule', [...$slot, 'note' => 'Riêng admin', 'student_note' => 'Học từ mới']);
 
     expect($member->notifications()->get()->pluck('data.title')->sort()->values()->all())->toBe(['Lịch học và bài tập', 'Lịch học và bài tập đã được cập nhật'])
         ->and($outsider->notifications()->count())->toBe(0);
@@ -207,4 +243,29 @@ it('notifies the learners of the class when a slot is added or changed, until ea
     $this->get('/schedule')->assertDontSee('1 mới');
 
     expect($member->unreadNotifications()->count())->toBe(0);
+});
+
+it('gives the popup of a notification the note, lessons and homework of its slot', function () {
+    $classroom = Classroom::factory()->create();
+    $member = classMember($classroom);
+    $unit = Unit::factory()->for(Course::factory()->published()->priced())->create();
+    $free = Lesson::factory()->published()->free()->for($unit)->create(['homework' => '<p>Write five sentences.</p>']);
+    $locked = Lesson::factory()->published()->for($unit)->create(['homework' => '<p>Paid homework.</p>']);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put('/schedule', ['month' => '2026-03', 'date' => '2026-03-10', 'shift' => 1, 'classroom_id' => $classroom->id, 'note' => 'Private reminder', 'student_note' => 'Bring a pencil', 'lesson_ids' => [$free->id, $locked->id]]);
+
+    $notification = $member->notifications()->sole();
+
+    $this->actingAs($member)->get(route('notifications.show', $notification->id), ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee(['Bring a pencil', $free->title, 'Write five sentences.', $locked->title])
+        ->assertDontSee('Paid homework.')
+        ->assertDontSee('Private reminder');
+
+    expect($member->unreadNotifications()->count())->toBe(0);
+
+    $member->update(['classroom_id' => Classroom::factory()->create()->id]);
+
+    $this->get(route('notifications.show', $notification->id), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertDontSee('Bring a pencil');
 });

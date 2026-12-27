@@ -9,6 +9,7 @@ use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\AffiliatePayoutRequested;
 use App\Models\AffiliatePayout;
+use App\Models\ClassSession;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonReview;
@@ -17,11 +18,13 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\AvatarImage;
 use App\Services\Leaderboard;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,8 +39,12 @@ class ProfileController extends Controller
     /** A lesson counts as completed from this review percent on. */
     private const COMPLETED_PERCENT = 80;
 
+    /** A lesson the class was given stops being a task once reviewed beyond this percent. */
+    private const TASK_DONE_ABOVE_PERCENT = 80;
+
     /**
-     * Show the profile of the signed-in learner on the tab asked for (achievements by default).
+     * Show the profile of the signed-in learner on the tab asked for (by default the study tasks, with the achievements
+     * under them).
      */
     public function show(Request $request): View
     {
@@ -184,6 +191,7 @@ class ProfileController extends Controller
             ->get();
 
         return [
+            'tasks' => $this->studyTasks($user),
             'stats' => [
                 'lessons' => $completedLessonIds->count(),
                 'words' => Lesson::query()->whereIn('id', $completedLessonIds)->get()
@@ -196,6 +204,54 @@ class ProfileController extends Controller
             'recentReviews' => $recentReviews,
             'lessonPercents' => $percents,
         ];
+    }
+
+    /**
+     * The published lessons the timetable gave the class of the learner up to today, newest first, that they have not
+     * reviewed beyond TASK_DONE_ABOVE_PERCENT. The homework is part of the lesson, so it is left out for who may not
+     * learn the lesson, and once they ticked it as done.
+     *
+     * @return Collection<int, array{lesson: Lesson, assignedOn: CarbonInterface, percent: int, homeworkHtml: string, isPendingReview: bool, url: string, reviewUrl: string}>
+     */
+    private function studyTasks(User $user): Collection
+    {
+        if ($user->classroom_id === null) {
+            return collect();
+        }
+
+        // The sessions come newest first, so unique() keeps the latest day each lesson was given.
+        $assigned = ClassSession::query()
+            ->with('lessons.unit.course')
+            ->where('classroom_id', $user->classroom_id)
+            ->whereDate('date', '<=', now()->toDateString())
+            ->orderByDesc('date')
+            ->orderByDesc('shift')
+            ->get()
+            ->flatMap(fn (ClassSession $session) => $session->lessons->map(fn (Lesson $lesson): array => ['lesson' => $lesson, 'assignedOn' => $session->date]))
+            ->unique(fn (array $task): int => $task['lesson']->id)
+            ->filter(fn (array $task): bool => $task['lesson']->is_published && $task['lesson']->unit?->course?->is_published);
+
+        $percents = Lesson::reviewPercentsFor($user, $assigned->map(fn (array $task): int => $task['lesson']->id));
+
+        $doneHomeworkIds = $user->doneHomeworkLessons()->pluck('lessons.id');
+        $submittedLessonIds = $user->homeworkSubmissions()->pluck('lesson_id');
+
+        return $assigned
+            ->map(function (array $task) use ($user, $percents, $doneHomeworkIds, $submittedLessonIds): array {
+                $lesson = $task['lesson'];
+                $route = [$lesson->unit->course, $lesson->unit, $lesson];
+
+                return [
+                    ...$task,
+                    'percent' => $percents->get($lesson->id, 0),
+                    'homeworkHtml' => ! $doneHomeworkIds->contains($lesson->id) && Gate::forUser($user)->allows('learn', $lesson) ? $lesson->homework_html : '',
+                    'isPendingReview' => $submittedLessonIds->contains($lesson->id),
+                    'url' => route('lessons.show', $route),
+                    'reviewUrl' => route('lessons.review.show', [...$route, 1]),
+                ];
+            })
+            ->reject(fn (array $task): bool => $task['percent'] > self::TASK_DONE_ABOVE_PERCENT)
+            ->values();
     }
 
     /**

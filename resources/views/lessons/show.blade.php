@@ -111,6 +111,27 @@
                 @endif
             </section>
 
+            {{-- Homework --}}
+            @if (filled($homeworkHtml))
+                <section id="homework" class="flex scroll-mt-4 flex-col gap-5 rounded-lg bg-surface-card p-7 shadow-card sm:p-10">
+                    <h2 class="type-h2 text-fg-strong">Bài tập về nhà</h2>
+
+                    <div class="flex flex-col gap-4 type-body-lg text-pretty text-fg-body [&_a]:underline [&_h2]:type-h2 [&_h2]:text-fg-strong [&_h3]:type-h3 [&_h3]:text-fg-strong [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_li+li]:mt-2 [&_li>ol]:mt-2 [&_li>ul]:mt-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:text-fg-strong [&_ul]:list-disc [&_ul]:pl-5 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-line-default [&_td]:p-3 [&_th]:border [&_th]:border-line-default [&_th]:bg-surface-hover [&_th]:p-3 [&_th]:text-left">
+                        {!! $homeworkHtml !!}
+                    </div>
+
+                    @auth
+                        {{-- Hand the homework in: record it or send photos of it --}}
+                        <div data-homework data-store-url="{{ route('lessons.homework.submissions.store', [$course, $unit, $lesson]) }}" data-csrf="{{ csrf_token() }}" class="flex flex-col gap-4 border-t border-line-subtle pt-5">
+                            <div data-homework-list class="flex flex-col gap-4">
+                                @include('lessons.homework-submissions', ['submissions' => $homeworkSubmissions, 'isDone' => $isHomeworkDone])
+                            </div>
+                            <p data-homework-status role="status" hidden class="type-body"></p>
+                        </div>
+                    @endauth
+                </section>
+            @endif
+
             {{-- Attachments --}}
             @if (count($attachments) > 0)
                 <section class="flex flex-col gap-5 rounded-lg bg-surface-card p-7 shadow-card">
@@ -137,8 +158,8 @@
             @endif
 
             {{-- Review --}}
-            <x-tip-card title="Cách ôn tập hiệu quả, nhớ bài" class="gap-4">
-                <div class="flex flex-col items-start gap-4 type-body text-fg-body">
+            <x-tip-card title="Cách ôn tập hiệu quả, nhớ bài" title-class="type-h2" class="gap-4">
+                <div class="flex flex-col items-start gap-4 type-body-lg text-fg-body">
                     <ol class="flex list-decimal flex-col gap-2 pl-5">
                         <li>Đọc qua từ mới 1 lượt và cố gắng nhớ từ, nhớ phát âm.</li>
                         <li>Bấm nghe cả audio giọng Anh-Anh và Anh-Mỹ (không khác nhau nhiều).</li>

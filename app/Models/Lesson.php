@@ -3,10 +3,15 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\AudioBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\FileBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use App\Models\Concerns\HasSlug;
 use App\Services\AdvancedReviewContent;
 use App\Services\LessonScoreCalculator;
 use Database\Factories\LessonFactory;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +35,7 @@ use Illuminate\Support\Facades\Storage;
     'passage',
     'passage_audio',
     'content',
+    'homework',
     'attachments',
     'sort_order',
     'is_free',
@@ -406,6 +412,32 @@ class Lesson extends Model
     private static function reviewPercent(int $completedParts, int $parts): int
     {
         return (int) round($completedParts / $parts * 100);
+    }
+
+    /**
+     * @return HasMany<HomeworkSubmission, $this>
+     */
+    public function homeworkSubmissions(): HasMany
+    {
+        return $this->hasMany(HomeworkSubmission::class);
+    }
+
+    /**
+     * The homework (a rich editor document) as HTML, empty when nothing was written in it.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function homeworkHtml(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $html = blank($this->homework) ? '' : RichContentRenderer::make($this->homework)
+                ->customBlocks([FileBlock::class, YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
+                ->fileAttachmentsDisk('public')
+                ->fileAttachmentsVisibility('public')
+                ->toHtml();
+
+            return blank(trim(str_replace("\u{A0}", ' ', html_entity_decode(strip_tags($html, '<img><video><audio><iframe><hr>'))))) ? '' : $html;
+        });
     }
 
     /**

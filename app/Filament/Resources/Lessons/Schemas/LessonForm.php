@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Lessons\Schemas;
 
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\AudioBlock;
+use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\FileBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\VideoBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\YoutubeVideoBlock;
 use App\Filament\Resources\FlashcardSets\Schemas\FlashcardSetForm;
@@ -125,6 +126,10 @@ class LessonForm
                     ->columnSpanFull(),
                 ...self::contentLinesFields(),
                 self::richContentEditor('content'),
+                self::richContentEditor('homework')
+                    ->label('Bài tập về nhà')
+                    ->customBlocks([FileBlock::class, YoutubeVideoBlock::class, VideoBlock::class, AudioBlock::class])
+                    ->helperText('Shown on the lesson page. Attach images with the paperclip button, and other files with the "Tệp đính kèm" block.'),
                 FileUpload::make('attachments')
                     ->multiple()
                     ->reorderable()
@@ -220,7 +225,7 @@ class LessonForm
     }
 
     /**
-     * Rich text editor shared by the passage and the content: formatting, headings, lists, tables, image attachments, and YouTube, video and audio blocks.
+     * Rich text editor shared by the passage, the content and the homework: formatting, headings, lists, tables, image attachments, and YouTube, video and audio blocks.
      */
     private static function richContentEditor(string $name): RichEditor
     {

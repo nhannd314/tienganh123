@@ -9,6 +9,7 @@
 
     @if ($count > 0)
         <span
+            data-badge
             aria-label="{{ $count }} thông báo mới"
             @class([
                 'pointer-events-none absolute flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-xs leading-none font-semibold text-on-danger',

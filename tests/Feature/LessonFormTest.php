@@ -22,7 +22,9 @@ use App\Models\WordScene;
 use Filament\Actions\AttachAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -153,7 +155,7 @@ it('attaches vocabularies to the lesson', function () {
     expect($lesson->vocabularies()->pluck('vocabularies.id')->all())->toBe([$vocabulary->id]);
 });
 
-it('lets editors attach images to the passage and the content on the public disk', function (string $name) {
+it('lets editors attach images to the passage, the content and the homework on the public disk', function (string $name) {
     $field = Livewire::test(CreateLesson::class)->instance()->getSchema('form')->getComponent($name);
 
     expect($field->hasFileAttachments())->toBeTrue()
@@ -161,7 +163,7 @@ it('lets editors attach images to the passage and the content on the public disk
         ->and($field->getFileAttachmentsDirectory())->toBe('lessons/content')
         ->and($field->getFileAttachmentsVisibility())->toBe('public')
         ->and(collect($field->getToolbarButtons())->flatten())->toContain('attachFiles', 'h2', 'bulletList');
-})->with(['passage', 'content']);
+})->with(['passage', 'content', 'homework']);
 
 it('lays the form out in pairs: unit with title, slug with sort order, toggles together, passage audio and content', function () {
     $schema = Livewire::test(CreateLesson::class)->instance()->getSchema('form');
@@ -171,7 +173,7 @@ it('lays the form out in pairs: unit with title, slug with sort order, toggles t
         'unit_id', 'title', 'slug', 'sort_order', 'is_free', 'is_published', 'description',
         'passage', 'passage_audio', 'sentence_set_id', 'wordScenes',
         'vocabulary_lines', 'flashcard_lines', 'sentence_lines', 'generate_sentence_images',
-        'content', 'attachments',
+        'content', 'homework', 'attachments',
     ])
         ->and($schema->getComponent('passage_audio')->getColumnSpan('default'))->toBe('full')
         ->and($schema->getComponent('attachments')->getColumnSpan('default'))->toBe('full');
@@ -387,4 +389,31 @@ it('lists lessons from the newest to the oldest and filters them by course', fun
         ->filterTable('course', $course->id)
         ->assertCanSeeTableRecords([$new, $old], inOrder: true)
         ->assertCanNotSeeTableRecords([$elsewhere]);
+});
+
+it('keeps the uploaded name of a file attached to the homework', function () {
+    Storage::fake('public');
+
+    $editor = Livewire::test(CreateLesson::class)
+        ->callAction(
+            TestAction::make('customBlock')->schemaComponent('homework', 'form')->arguments(['id' => 'file', 'mode' => 'insert', 'editorSelection' => ['type' => 'text', 'anchor' => 1, 'head' => 1]]),
+            ['file' => UploadedFile::fake()->create('Worksheet 1.pdf', 20, 'application/pdf')],
+        )
+        ->assertHasNoFormErrors();
+
+    $files = Storage::disk('public')->files('lessons/homework-files');
+
+    expect($files)->toHaveCount(1)
+        ->and(json_encode($editor->effects['dispatches'] ?? []))->toContain('Worksheet 1.pdf', basename($files[0]));
+});
+
+it('saves the homework written when editing a lesson', function () {
+    $lesson = Lesson::factory()->create();
+
+    Livewire::test(EditLesson::class, ['record' => $lesson->getRouteKey()])
+        ->fillForm(['homework' => '<p>Write five sentences.</p>'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($lesson->refresh()->homework)->toContain('Write five sentences.');
 });

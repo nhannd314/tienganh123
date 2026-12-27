@@ -6,6 +6,7 @@ use App\Filament\Resources\Lessons\Pages\CreateLesson;
 use App\Filament\Resources\Lessons\Pages\EditLesson;
 use App\Filament\Resources\Lessons\Pages\ListLessons;
 use App\Filament\Resources\Lessons\RelationManagers\FlashcardSetsRelationManager;
+use App\Filament\Resources\Lessons\RelationManagers\HomeworkSubmissionsRelationManager;
 use App\Filament\Resources\Lessons\RelationManagers\VocabulariesRelationManager;
 use App\Filament\Resources\Lessons\Schemas\LessonForm;
 use App\Filament\Resources\Lessons\Tables\LessonsTable;
@@ -46,6 +47,7 @@ class LessonResource extends Resource
         return [
             VocabulariesRelationManager::class,
             FlashcardSetsRelationManager::class,
+            HomeworkSubmissionsRelationManager::class,
         ];
     }
 

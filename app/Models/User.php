@@ -13,8 +13,10 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -343,5 +345,35 @@ class User extends Authenticatable implements FilamentUser
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * The recordings and photos the learner handed in as homework.
+     *
+     * @return HasMany<HomeworkSubmission, $this>
+     */
+    public function homeworkSubmissions(): HasMany
+    {
+        return $this->hasMany(HomeworkSubmission::class);
+    }
+
+    /**
+     * What the learner handed in for the lesson, oldest first.
+     *
+     * @return Collection<int, HomeworkSubmission>
+     */
+    public function homeworkSubmissionsFor(Lesson $lesson): Collection
+    {
+        return $this->homeworkSubmissions()->where('lesson_id', $lesson->id)->orderBy('id')->get();
+    }
+
+    /**
+     * The lessons whose homework the learner ticked as done.
+     *
+     * @return BelongsToMany<Lesson, $this>
+     */
+    public function doneHomeworkLessons(): BelongsToMany
+    {
+        return $this->belongsToMany(Lesson::class, 'homework_completions')->withTimestamps();
     }
 }
