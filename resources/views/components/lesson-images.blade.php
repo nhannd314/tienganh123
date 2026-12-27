@@ -64,20 +64,20 @@
 
         {{-- Centred by their wrapper, not by a transform of the button: the button's own press transform would move it away from the pointer mid-click. --}}
         @php
-            // The turn buttons, arrow and background alike, show only while the pointer (or the keyboard) is on one of them.
+            // The turn buttons always show, on a dark background that keeps the white arrow readable over a white page; it darkens on hover.
             $turnWrapperClasses = 'pointer-events-none absolute inset-y-0 z-10 flex items-center';
             // The toolbar buttons are bare icons: no border or background, disabled ones included.
             $toolButtonClasses = 'disabled:border-transparent! disabled:bg-transparent!';
-            $turnButtonClasses = 'pointer-events-auto inline-flex h-32 w-12 cursor-pointer items-center justify-center text-white opacity-0 transition not-disabled:hover:opacity-100 focus-visible:opacity-100 not-disabled:hover:bg-[rgb(0_0_0/0.4)] not-disabled:active:bg-[rgb(0_0_0/0.55)] disabled:cursor-not-allowed sm:h-44 sm:w-20';
+            $turnButtonClasses = 'pointer-events-auto inline-flex h-20 w-9 cursor-pointer items-center justify-center bg-[rgb(0_0_0/0.3)] text-white transition not-disabled:hover:bg-[rgb(0_0_0/0.45)] not-disabled:active:bg-[rgb(0_0_0/0.6)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-28 sm:w-12';
         @endphp
         <div class="{{ $turnWrapperClasses }} left-0">
             <button type="button" data-book-prev aria-label="Trang trước" title="Trang trước" class="{{ $turnButtonClasses }}">
-                <i class="icon-chevron-left text-[48px] leading-none sm:text-[72px]" aria-hidden="true"></i>
+                <i class="icon-chevron-left text-[32px] leading-none sm:text-[44px]" aria-hidden="true"></i>
             </button>
         </div>
         <div class="{{ $turnWrapperClasses }} right-0">
             <button type="button" data-book-next aria-label="Trang sau" title="Trang sau" class="{{ $turnButtonClasses }}">
-                <i class="icon-chevron-right text-[48px] leading-none sm:text-[72px]" aria-hidden="true"></i>
+                <i class="icon-chevron-right text-[32px] leading-none sm:text-[44px]" aria-hidden="true"></i>
             </button>
         </div>
     </div>
