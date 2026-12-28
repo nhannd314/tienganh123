@@ -45,13 +45,14 @@
                             @foreach ($pendingTransactions as $transaction)
                                 <tr>
                                     <td class="{{ $cellClasses }} px-3 py-2 type-body break-words text-fg-body">{{ $transaction->user?->name }}</td>
-                                    <td class="{{ $cellClasses }} px-3 py-2 type-label tabular-nums text-fg-strong">{{ $money($transaction->amount) }}</td>
+                                    <td class="{{ $cellClasses }} px-3 py-2 type-label font-bold! tabular-nums text-primary">{{ $money($transaction->amount) }}</td>
                                     <td class="{{ $cellClasses }} px-3 py-2 type-body-sm text-fg-muted">{{ $transaction->transaction_date->timezone(config('app.timezone'))->format('H:i d/m/Y') }}</td>
                                     <td class="{{ $cellClasses }} px-3 py-2 type-body-sm break-words text-fg-muted">{{ $transaction->content }}</td>
                                     <td class="{{ $cellClasses }} px-3 py-2 type-label text-warning-text">Chờ duyệt</td>
                                     <td class="{{ $cellClasses }} px-3 py-2">
                                         <x-button
                                             type="button"
+                                            size="sm"
                                             data-approve-open
                                             data-action="{{ route('admin.tuition.approve', $transaction) }}"
                                             data-title="{{ $money($transaction->amount) }} · {{ $transaction->transaction_date->timezone(config('app.timezone'))->format('d/m/Y') }}"
@@ -60,7 +61,7 @@
                                         >Duyệt</x-button>
                                         <form method="POST" action="{{ route('admin.tuition.dismiss', $transaction) }}" class="mt-2">
                                             @csrf
-                                            <x-button type="submit" variant="outline">Bỏ qua</x-button>
+                                            <x-button type="submit" variant="outline" size="sm">Bỏ qua</x-button>
                                         </form>
                                     </td>
                                 </tr>
@@ -109,7 +110,7 @@
                                                     class="flex h-full min-h-14 w-full cursor-pointer flex-col justify-center px-3 py-1 text-left transition-interactive hover:bg-ink-50"
                                                 >
                                                     @if ($payment?->amount > 0)
-                                                        <span class="type-label text-success-text tabular-nums">✓ {{ $money($payment->amount) }}</span>
+                                                        <span class="type-label font-bold! text-primary tabular-nums">✓ {{ $money($payment->amount) }}</span>
                                                         <span class="type-body-sm text-fg-muted">Ngày đóng: {{ $payment->paidDate()->format('d/m/Y') }}</span>
                                                     @else
                                                         <span class="type-body-sm text-danger-text">Chưa đóng</span>
