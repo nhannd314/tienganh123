@@ -21,6 +21,9 @@ if (dialog) {
     field('cancel').addEventListener('click', () => dialog.close());
 }
 
+// After saving or approving, the page reloads at the month that changed.
+document.querySelector('[data-tuition-saved]')?.scrollIntoView({ block: 'center', inline: 'nearest' });
+
 // The button of a pending bank transfer opens a dialog to pick the learner and the month it pays, then posts to its approve route.
 const approveDialog = document.querySelector('[data-approve-dialog]');
 

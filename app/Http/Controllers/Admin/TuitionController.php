@@ -72,7 +72,9 @@ class TuitionController extends Controller
             $record->fill(['amount' => $amount, 'paid_on' => $paidOn, 'note' => $note])->save();
         }
 
-        return redirect()->route('admin.tuition.index')->with('status', 'Đã lưu học phí.');
+        return redirect()->route('admin.tuition.index')
+            ->with('status', 'Đã lưu học phí.')
+            ->with('saved_cell', $userId.'|'.$request->validated('month'));
     }
 
     /**
@@ -104,7 +106,13 @@ class TuitionController extends Controller
             return true;
         });
 
-        return redirect()->route('admin.tuition.index')->with($approved ? 'status' : 'error', $approved ? 'Đã duyệt giao dịch.' : 'Giao dịch này đã được xử lý.');
+        if (! $approved) {
+            return redirect()->route('admin.tuition.index')->with('error', 'Giao dịch này đã được xử lý.');
+        }
+
+        return redirect()->route('admin.tuition.index')
+            ->with('status', 'Đã duyệt giao dịch.')
+            ->with('saved_cell', $request->validated('user_id').'|'.$request->validated('month'));
     }
 
     /**

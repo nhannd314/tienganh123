@@ -69,6 +69,20 @@ it('saves and changes the payment of a month, 0 meaning not paid', function () {
     expect(TuitionPayment::query()->count())->toBe(0);
 });
 
+it('shows the status above the table of the month just saved, which is marked to scroll to', function () {
+    $this->travelTo('2026-03-11');
+    $classroom = Classroom::factory()->create(['name' => 'Lớp B']);
+    Classroom::factory()->create(['name' => 'Lớp A']);
+    $student = User::factory()->create(['classroom_id' => $classroom->id]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put('/hoc-phi', ['user_id' => $student->id, 'month' => '2026-02', 'amount' => 500000])
+        ->assertSessionHas('saved_cell', $student->id.'|2026-02');
+
+    $this->get('/hoc-phi')
+        ->assertSeeInOrder(['Lớp A', 'Lớp B', 'Đã lưu học phí.', '<table', 'data-tuition-saved'], false);
+});
+
 it('rejects a month that is not shown and a missing amount', function () {
     $this->travelTo('2026-03-11');
     $student = User::factory()->create();
@@ -107,7 +121,8 @@ describe('approving a pending transfer', function () {
 
         $this->post(route('admin.tuition.approve', $transfer), ['user_id' => $student->id, 'month' => '2026-02'])
             ->assertRedirect(route('admin.tuition.index'))
-            ->assertSessionHas('status');
+            ->assertSessionHas('status')
+            ->assertSessionHas('saved_cell', $student->id.'|2026-02');
 
         expect(TuitionPayment::query()->sole())
             ->user_id->toBe($student->id)

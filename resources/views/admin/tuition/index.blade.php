@@ -3,6 +3,9 @@
     $inputClasses = 'type-body rounded-sm border border-line-strong bg-surface-card px-3 py-2 text-fg-body';
     $headClasses = 'border border-line-strong bg-ink-50 px-3 py-2 text-left type-label text-fg-strong';
     $cellClasses = 'border border-line-strong bg-white';
+    // The cell just saved ("user|month"): its status shows above the table of its class, and the page scrolls to it.
+    $savedCell = session('saved_cell');
+    $savedClassroom = $savedCell ? $classrooms->first(fn ($classroom) => $classroom->users->contains('id', (int) $savedCell)) : null;
 @endphp
 
 <x-layouts.app title="Học phí" noindex main-class="flex flex-col gap-6 pt-6 pb-10">
@@ -13,7 +16,7 @@
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <h1 class="type-h1 text-fg-strong">Học phí</h1>
 
-        @if (session('status'))
+        @if (session('status') && ! $savedClassroom)
             <x-alert tone="success">{{ session('status') }}</x-alert>
         @endif
 
@@ -81,6 +84,10 @@
                 @if ($classroom->users->isEmpty())
                     <p class="type-body text-fg-muted">Lớp chưa có học sinh.</p>
                 @else
+                    @if ($savedClassroom?->is($classroom))
+                        <x-alert tone="success">{{ session('status') }}</x-alert>
+                    @endif
+
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[48rem] table-fixed border-collapse">
                             <thead>
@@ -101,6 +108,7 @@
                                                 <button
                                                     type="button"
                                                     data-tuition-cell
+                                                    @if ($savedCell === $student->id.'|'.$month->format('Y-m')) data-tuition-saved @endif
                                                     data-user="{{ $student->id }}"
                                                     data-month="{{ $month->format('Y-m') }}"
                                                     data-title="{{ $student->name }} · Tháng {{ $month->format('m/Y') }}"
